@@ -1,0 +1,22 @@
+// Vorlage für die Zugangsdaten.
+//
+// So verwenden:
+//   1. Diese Datei kopieren und die Kopie "secrets.h" nennen (im selben Ordner "include").
+//   2. In secrets.h die echten Werte eintragen.
+//   3. secrets.h wird NICHT auf GitHub hochgeladen (steht in .gitignore).
+//
+// Die Akenza-Werte findet ihr in Akenza beim Gerät unter "API-Configuration".
+
+#pragma once
+
+// --- WLAN (Handy-Hotspot) ---
+#define WIFI_SSID      "iPhone von Elena"
+#define WIFI_PASSWORT  "HOTSPOT_PASSWORT"
+
+// --- Akenza MQTT ---
+#define MQTT_HOST      "mqtt.akenza.io"
+#define MQTT_PORT      1883
+#define MQTT_USER      "USERNAME_AUS_AKENZA"
+#define MQTT_PASS      "PASSWORD_AUS_AKENZA"
+#define MQTT_TOPIC     "UPLINK_TOPIC_AUS_AKENZA"
+#define MQTT_CLIENT_ID "coldguard-wio-01"   // = Device ID in Akenza
