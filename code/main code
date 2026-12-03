@@ -1,0 +1,224 @@
+/*
+ * ColdGuard – Temperaturüberwachung für Kühlboxen und Kühlschränke
+ * PCLS-Projekt, Xmas-Demo-Day
+ *
+ * Hardware: Seeed Wio Terminal (+ später Temperatursensor DS18B20)
+ * Ablauf:   Temperatur messen -> auf dem Bildschirm anzeigen
+ *           -> per WLAN (Handy-Hotspot) und MQTT an Akenza senden
+ *           -> Akenza zeigt den Verlauf und schickt bei Alarm E-Mail/SMS
+ *
+ * Bedienung (Tasten oben am Wio Terminal):
+ *   Taste A: simulierte Temperatur +1 °C   (nur im Simulationsmodus)
+ *   Taste B: simulierte Temperatur -1 °C   (nur im Simulationsmodus)
+ *   Taste C: Buzzer ausschalten (Alarm quittieren)
+ *
+ * Zugangsdaten stehen in include/secrets.h (siehe include/secrets.example.h).
+ */
+
+#include <Arduino.h>
+#include <rpcWiFi.h>
+#include <PubSubClient.h>
+#include <TFT_eSPI.h>
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+#include "secrets.h"
+
+// ---------------------------------------------------------------------------
+// Einstellungen
+// ---------------------------------------------------------------------------
+
+// true  = Temperatur wird simuliert (Tasten A/B), solange kein Sensor da ist
+// false = echte Messung mit dem DS18B20
+const bool SIMULATION = true;
+
+const int   SENSOR_PIN      = D0;      // DS18B20 am rechten Grove-Port
+const float GRENZWERT       = 8.0;     // °C, ab hier ist es "zu warm"
+const unsigned long ALARM_NACH_MS   = 60UL * 1000;   // so lange zu warm -> Alarm (Demo: 1 Minute)
+const unsigned long SENDE_INTERVALL = 10UL * 1000;   // alle 10 Sekunden an Akenza
+const unsigned long MESS_INTERVALL  = 2UL * 1000;    // alle 2 Sekunden messen
+
+// ---------------------------------------------------------------------------
+// Objekte und Zustand
+// ---------------------------------------------------------------------------
+
+TFT_eSPI tft;
+WiFiClient wifiClient;
+PubSubClient mqtt(wifiClient);
+OneWire oneWire(SENSOR_PIN);
+DallasTemperature sensor(&oneWire);
+
+float temperatur = 4.0;            // Startwert für die Simulation
+bool  zuWarm = false;
+bool  alarm = false;
+bool  buzzerQuittiert = false;
+unsigned long zuWarmSeit = 0;
+unsigned long letzteMessung = 0;
+unsigned long letzteSendung = 0;
+
+// Damit der Bildschirm nur neu gezeichnet wird, wenn sich etwas ändert
+float angezeigteTemperatur = -999;
+int   angezeigterZustand = -1;
+
+// ---------------------------------------------------------------------------
+// Anzeige
+// ---------------------------------------------------------------------------
+
+void statusMeldung(const String& text) {
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextColor(TFT_WHITE);
+  tft.setTextSize(2);
+  tft.drawString(text, 10, 110);
+  Serial.println(text);
+}
+
+void anzeigen() {
+  int zustand = alarm ? 2 : (zuWarm ? 1 : 0);   // 0 = OK, 1 = zu warm, 2 = Alarm
+  if (zustand == angezeigterZustand && abs(temperatur - angezeigteTemperatur) < 0.05) return;
+
+  uint16_t farbe = (zustand == 0) ? TFT_DARKGREEN : (zustand == 1 ? TFT_ORANGE : TFT_RED);
+  const char* text = (zustand == 0) ? "Alles OK" : (zustand == 1 ? "Zu warm..." : "ALARM!");
+
+  tft.fillScreen(farbe);
+  tft.setTextColor(TFT_WHITE);
+  tft.setTextSize(3);
+  tft.drawString(text, 20, 25);
+  tft.setTextSize(7);
+  tft.drawString(String(temperatur, 1) + " C", 20, 95);
+  tft.setTextSize(2);
+  tft.drawString("Grenzwert: " + String(GRENZWERT, 1) + " C", 20, 190);
+  if (SIMULATION) tft.drawString("Simulation (A: +1, B: -1)", 20, 215);
+
+  angezeigterZustand = zustand;
+  angezeigteTemperatur = temperatur;
+}
+
+// ---------------------------------------------------------------------------
+// Verbindungen
+// ---------------------------------------------------------------------------
+
+void wlanVerbinden() {
+  if (WiFi.status() == WL_CONNECTED) return;
+  statusMeldung("Verbinde mit WLAN...");
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORT);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println();
+  Serial.print("WLAN verbunden, IP: ");
+  Serial.println(WiFi.localIP());
+}
+
+void mqttVerbinden() {
+  while (!mqtt.connected()) {
+    statusMeldung("Verbinde mit Akenza...");
+    if (mqtt.connect(MQTT_CLIENT_ID, MQTT_USER, MQTT_PASS)) {
+      Serial.println("Mit Akenza verbunden");
+    } else {
+      // Status-Codes: -4 Timeout, -2 Verbindung fehlgeschlagen,
+      // 4 falscher Username/Passwort, 5 nicht autorisiert
+      Serial.print("MQTT Fehler, Status: ");
+      Serial.println(mqtt.state());
+      delay(3000);
+    }
+  }
+  angezeigterZustand = -1;   // danach Messwert neu anzeigen
+}
+
+// ---------------------------------------------------------------------------
+// Messen, Alarm-Logik, Senden
+// ---------------------------------------------------------------------------
+
+void messen() {
+  if (SIMULATION) return;   // Wert wird über die Tasten verändert
+  sensor.requestTemperatures();
+  float t = sensor.getTempCByIndex(0);
+  if (t == DEVICE_DISCONNECTED_C) {
+    Serial.println("Sensor nicht gefunden!");
+    return;
+  }
+  temperatur = t;
+}
+
+void alarmLogik() {
+  zuWarm = temperatur > GRENZWERT;
+
+  if (zuWarm) {
+    if (zuWarmSeit == 0) zuWarmSeit = millis();
+    if (!alarm && millis() - zuWarmSeit >= ALARM_NACH_MS) {
+      alarm = true;
+      buzzerQuittiert = false;
+      letzteSendung = 0;   // Alarm sofort senden
+    }
+  } else {
+    zuWarmSeit = 0;
+    if (alarm) letzteSendung = 0;   // Entwarnung sofort senden
+    alarm = false;
+    buzzerQuittiert = false;
+  }
+
+  analogWrite(WIO_BUZZER, (alarm && !buzzerQuittiert) ? 128 : 0);
+}
+
+void senden() {
+  if (letzteSendung != 0 && millis() - letzteSendung < SENDE_INTERVALL) return;
+
+  String json = "{\"temperatur\": " + String(temperatur, 1) +
+                ", \"zuWarm\": " + (zuWarm ? "true" : "false") +
+                ", \"alarm\": " + (alarm ? "true" : "false") + "}";
+
+  if (mqtt.publish(MQTT_TOPIC, json.c_str())) {
+    Serial.println("Gesendet: " + json);
+  } else {
+    Serial.println("Senden fehlgeschlagen");
+  }
+  letzteSendung = millis();
+}
+
+void tastenAbfragen() {
+  if (SIMULATION && digitalRead(WIO_KEY_A) == LOW) { temperatur += 1.0; delay(250); }
+  if (SIMULATION && digitalRead(WIO_KEY_B) == LOW) { temperatur -= 1.0; delay(250); }
+  if (digitalRead(WIO_KEY_C) == LOW) { buzzerQuittiert = true; delay(250); }
+}
+
+// ---------------------------------------------------------------------------
+// Setup und Loop
+// ---------------------------------------------------------------------------
+
+void setup() {
+  Serial.begin(115200);
+  tft.begin();
+  tft.setRotation(3);
+
+  pinMode(WIO_KEY_A, INPUT_PULLUP);
+  pinMode(WIO_KEY_B, INPUT_PULLUP);
+  pinMode(WIO_KEY_C, INPUT_PULLUP);
+  pinMode(WIO_BUZZER, OUTPUT);
+
+  if (!SIMULATION) sensor.begin();
+
+  mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  wlanVerbinden();
+  mqttVerbinden();
+}
+
+void loop() {
+  if (WiFi.status() != WL_CONNECTED) wlanVerbinden();
+  if (!mqtt.connected()) mqttVerbinden();
+  mqtt.loop();
+
+  tastenAbfragen();
+
+  if (millis() - letzteMessung >= MESS_INTERVALL) {
+    messen();
+    letzteMessung = millis();
+  }
+
+  alarmLogik();
+  anzeigen();
+  senden();
+
+  delay(50);
+}
