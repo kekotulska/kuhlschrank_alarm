@@ -1,1 +1,30 @@
+// Test 2: Welche WLAN-Netze sieht der Wio? (Prüft die WLAN-Firmware)
+// Zum Testen den Inhalt in src/main.cpp kopieren (main.cpp vorher sichern).
+#include <Arduino.h>
+#include <rpcWiFi.h>
+#include <TFT_eSPI.h>
 
+TFT_eSPI tft;
+
+void setup() {
+  Serial.begin(115200);
+  tft.begin();
+  tft.setRotation(3);
+  tft.setTextSize(2);
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect();
+}
+
+void loop() {
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextColor(TFT_WHITE);
+  tft.drawString("Suche WLAN...", 10, 10);
+
+  int n = WiFi.scanNetworks();
+  tft.fillScreen(TFT_BLACK);
+  tft.drawString(String(n) + " Netze gefunden:", 10, 10);
+  for (int i = 0; i < n && i < 9; i++) {
+    tft.drawString(WiFi.SSID(i), 10, 40 + i * 22);
+  }
+  delay(5000);
+}
