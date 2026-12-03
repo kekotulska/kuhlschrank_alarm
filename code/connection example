@@ -11,12 +11,13 @@
 
 // --- WLAN (Handy-Hotspot) ---
 #define WIFI_SSID      "iPhone von Elena"
-#define WIFI_PASSWORT  "HOTSPOT_PASSWORT"
+#define WIFI_PASSWORT  "adnan1976"
 
 // --- Akenza MQTT ---
 #define MQTT_HOST      "mqtt.akenza.io"
 #define MQTT_PORT      1883
-#define MQTT_USER      "USERNAME_AUS_AKENZA"
-#define MQTT_PASS      "PASSWORD_AUS_AKENZA"
-#define MQTT_TOPIC     "UPLINK_TOPIC_AUS_AKENZA"
-#define MQTT_CLIENT_ID "coldguard-wio-01"   // = Device ID in Akenza
+#define MQTT_USER      "07201bd7129e49eb"   // Username aus Akenza → API-Configuration
+#define MQTT_PASS      "l2uugmym3570j2a45mg7z1j7v0aisax8"   // Password aus Akenza → API-Configuration
+#define MQTT_TOPIC     "/up/l2uugmym3570j2a45mg7z1j7v0aisax8/id/coldguard-wio-01"   // Uplink Topic
+#define MQTT_CLIENT_ID "coldguard-wio-01"   // Device ID
+
