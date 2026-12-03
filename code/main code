@@ -23,7 +23,6 @@
  *   - Grenzwert per Downlink von Akenza empfangen (App -> Akenza -> Wio).
  *     Der Wio abonniert dafür /down/<secret>/id/<deviceId>/# (wird aus MQTT_TOPIC gebildet,
  *     secrets.h bleibt gleich). Erwartete Nachricht: {"grenzwert": 8.5}
- *   - Grenzwert nur noch von -5 bis 20 °C (wie im Design), in 0.5er-Schritten.
  *   - Backup auf die SD-Karte, falls eine steckt:
  *       /coolguard_protokoll.csv  alle 30 s: zeit_utc,temperatur,aussen,grenzwert,alarm
  *       /coolguard_grenzwert.txt  letzter Grenzwert, wird beim Start wieder geladen
@@ -64,8 +63,6 @@ const unsigned long SENDE_INTERVALL   = 10UL * 1000;   // alle 10 Sekunden an Ak
 const unsigned long MESS_INTERVALL    = 2UL * 1000;    // alle 2 Sekunden messen
 const unsigned long VERLAUF_INTERVALL = 30UL * 1000;   // alle 30 s ein Punkt -> 120 Punkte = 60 Min.
 
-const float GRENZWERT_MIN = -5.0;                      // erlaubter Bereich (wie im Design)
-const float GRENZWERT_MAX = 20.0;
 
 const unsigned long SD_INTERVALL      = 30UL * 1000;   // alle 30 s eine Zeile auf die SD-Karte
 const char* SD_PROTOKOLL = "/coolguard_protokoll.csv";
@@ -192,10 +189,10 @@ void verlaufMinMax(float& minW, float& maxW, float& mittel) {
   mittel = summe / verlaufAnzahl;
 }
 
-// Grenzwert auf 0.5er-Schritte runden und auf den erlaubten Bereich begrenzen
+// Grenzwert auf 0.5er-Schritte runden und auf den Bereich der Skala begrenzen (wie bisher)
 float grenzwertPruefen(float wert) {
   wert = round(wert * 2.0f) / 2.0f;
-  return constrain(wert, GRENZWERT_MIN, GRENZWERT_MAX);
+  return constrain(wert, SKALA_MIN, SKALA_MAX);
 }
 
 // ===========================================================================
@@ -902,7 +899,7 @@ void eingabenAbfragen() {
   if (ansicht == GRENZWERT) {
     if (hoch)   { grenzwertEntwurf += 0.5; grenzwertGespeichert = false; }
     if (runter) { grenzwertEntwurf -= 0.5; grenzwertGespeichert = false; }
-    grenzwertEntwurf = constrain(grenzwertEntwurf, GRENZWERT_MIN, GRENZWERT_MAX);
+    grenzwertEntwurf = constrain(grenzwertEntwurf, SKALA_MIN, SKALA_MAX);
     if (druecken) {
       grenzwert = grenzwertEntwurf;
       grenzwertGespeichert = true;
