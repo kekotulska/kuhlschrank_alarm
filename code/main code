@@ -102,7 +102,7 @@ float aussen = 21.5;             // aussen (zweiter Sensor oder Simulation)
 bool  hatAussen = SIMULATION;    // wird bei echtem Betrieb automatisch erkannt
 
 bool  zuWarm = false;
-bool  alarm = false;
+bool  alarmAktiv = false;
 bool  alarmBestaetigt = false;
 unsigned long zuWarmSeit = 0;
 
@@ -141,9 +141,9 @@ void gradC(int x, int y, int schrift, uint16_t farbe, int kreis) {
   tft.drawString("C", x + 2 * kreis + 3, y, schrift);
 }
 
-int zustand() { return alarm ? 2 : (zuWarm ? 1 : 0); }   // 0 = OK, 1 = zu warm, 2 = Alarm
+int zustand() { return alarmAktiv ? 2 : (zuWarm ? 1 : 0); }   // 0 = OK, 1 = zu warm, 2 = Alarm
 
-uint16_t akzentfarbe() { return alarm ? C_ALARM : C_ACCENT; }
+uint16_t akzentfarbe() { return alarmAktiv ? C_ALARM : C_ACCENT; }
 
 int skalaX(float wert, int x0, int breite) {
   float anteil = (wert - SKALA_MIN) / (SKALA_MAX - SKALA_MIN);
@@ -217,7 +217,7 @@ void zeichneFusszeile() {
   tft.fillRect(0, FOOT_Y, 320, FOOT_H, C_BG);
   tft.drawFastHLine(0, FOOT_Y, 320, C_LINE);
   tft.setTextDatum(MC_DATUM);
-  if (ansicht == LIVE && alarm && !alarmBestaetigt) {
+  if (ansicht == LIVE && alarmAktiv && !alarmBestaetigt) {
     tft.setTextColor(C_ALARM_TXT);
     tft.drawString("Joystick druecken: Alarm bestaetigen", 160, FOOT_Y + 10, 2);
   } else if (ansicht == GRENZWERT) {
@@ -234,7 +234,7 @@ void zeichneFusszeile() {
 // ===========================================================================
 
 void zeichneLive() {
-  bool a = alarm;
+  bool a = alarmAktiv;
   uint16_t bg    = a ? C_ALARM_BG : C_BG;
   uint16_t muted = a ? C_ALARM_MUT : C_MUTED;
   uint16_t wert  = a ? C_ALARM_TXT : C_TEXT;
@@ -473,9 +473,17 @@ void zeichneStatus() {
   snprintf(laufzeit, sizeof(laufzeit), "%lu h %02lu min", minuten / 60, minuten % 60);
 
   statusZeile(0, "Geraete-ID", GERAETENAME, C_ACCENT);
-  statusZeile(1, "WLAN", wlan ? String(WiFi.SSID()) + " - " + String(WiFi.RSSI()) + " dBm" : String("nicht verbunden"),
-              wlan ? C_TEXT : C_ALARM);
-  statusZeile(2, "IP-Adresse", wlan ? WiFi.localIP().toString() : String("-"), C_TEXT);
+  String wlanText = "nicht verbunden";
+  if (wlan) {
+    wlanText = String(WiFi.SSID());
+    wlanText += " - ";
+    wlanText += String(WiFi.RSSI());
+    wlanText += " dBm";
+  }
+  statusZeile(1, "WLAN", wlanText, wlan ? C_TEXT : C_ALARM);
+  String ipText = "-";
+  if (wlan) ipText = WiFi.localIP().toString();
+  statusZeile(2, "IP-Adresse", ipText, C_TEXT);
   statusZeile(3, "MQTT (Akenza)", mqtt.connected() ? "Verbunden" : "Getrennt",
               mqtt.connected() ? C_ACCENT_LT : C_ALARM);
   statusZeile(4, "Gesendet", String(anzahlGesendet) + " Nachrichten", C_TEXT);
@@ -494,7 +502,7 @@ long signatur() {
   s = s * 31 + (long)(grenzwertEntwurf * 10);
   s = s * 31 + zustand() * 7 + (grenzwertGespeichert ? 1 : 0) + (alarmBestaetigt ? 2 : 0);
   s = s * 31 + verlaufAnzahl;
-  s = s * 31 + (alarm ? (long)((millis() - zuWarmSeit) / 60000UL) : 0);
+  s = s * 31 + (alarmAktiv ? (long)((millis() - zuWarmSeit) / 60000UL) : 0);
   if (ansicht == STATUS) s = s * 31 + (long)(millis() / 60000UL) + anzahlGesendet;
   return s;
 }
@@ -544,29 +552,62 @@ void meldung(const String& text) {
 void wlanVerbinden() {
   if (WiFi.status() == WL_CONNECTED) return;
   zeichneKopfzeile();
-  meldung("Verbinde mit WLAN...");
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORT);
+  int versuch = 0;
   while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
+    versuch++;
+    meldung("Verbinde mit WLAN... (" + String(versuch) + ")");
+    Serial.print("WLAN-Versuch ");
+    Serial.print(versuch);
+    Serial.print(" mit: ");
+    Serial.println(WIFI_SSID);
+
+    WiFi.mode(WIFI_STA);
+    WiFi.disconnect();
+    delay(200);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORT);
+
+    // bis zu 10 Sekunden auf die Verbindung warten, dann neu versuchen
+    unsigned long start = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - start < 10000) {
+      delay(500);
+      Serial.print(".");
+    }
+    Serial.println();
+    if (WiFi.status() != WL_CONNECTED) {
+      Serial.print("Nicht verbunden, WLAN-Status: ");
+      Serial.println(WiFi.status());
+    }
   }
-  Serial.println();
   Serial.print("WLAN verbunden, IP: ");
   Serial.println(WiFi.localIP());
   zeichneKopfzeile();
 }
 
 void mqttVerbinden() {
+  bool mitLogin = true;   // abwechselnd mit und ohne Username/Passwort versuchen
   while (!mqtt.connected()) {
     meldung("Verbinde mit Akenza...");
-    if (mqtt.connect(MQTT_CLIENT_ID, MQTT_USER, MQTT_PASS)) {
-      Serial.println("Mit Akenza verbunden");
+    Serial.println("--- MQTT-Verbindung ---");
+    Serial.print("Host:      "); Serial.println(MQTT_HOST);
+    Serial.print("Client ID: "); Serial.println(MQTT_CLIENT_ID);
+    Serial.print("Topic:     "); Serial.println(MQTT_TOPIC);
+    if (mitLogin) {
+      Serial.print("Username:  "); Serial.println(MQTT_USER);
+      Serial.print("Passwort:  "); Serial.print(strlen(MQTT_PASS)); Serial.println(" Zeichen");
+    } else {
+      Serial.println("Versuch OHNE Username/Passwort (nur Secret im Topic)");
+    }
+
+    bool ok = mitLogin ? mqtt.connect(MQTT_CLIENT_ID, MQTT_USER, MQTT_PASS)
+                       : mqtt.connect(MQTT_CLIENT_ID);
+    if (ok) {
+      Serial.println(mitLogin ? "Mit Akenza verbunden (mit Login)" : "Mit Akenza verbunden (ohne Login)");
     } else {
       // Status-Codes: -4 Timeout, -2 Verbindung fehlgeschlagen,
       // 2 ungültige Client ID, 4 falscher Username/Passwort, 5 nicht autorisiert
       Serial.print("MQTT Fehler, Status: ");
       Serial.println(mqtt.state());
+      mitLogin = !mitLogin;
       delay(3000);
       if (WiFi.status() != WL_CONNECTED) wlanVerbinden();
     }
@@ -614,20 +655,20 @@ void alarmLogik() {
 
   if (zuWarm) {
     if (zuWarmSeit == 0) zuWarmSeit = millis();
-    if (!alarm && millis() - zuWarmSeit >= ALARM_NACH_MS) {
-      alarm = true;
+    if (!alarmAktiv && millis() - zuWarmSeit >= ALARM_NACH_MS) {
+      alarmAktiv = true;
       alarmBestaetigt = false;
       ansicht = LIVE;          // bei Alarm automatisch zur Live-Ansicht
       letzteSendung = 0;       // Alarm sofort senden
     }
   } else {
     zuWarmSeit = 0;
-    if (alarm) letzteSendung = 0;   // Entwarnung sofort senden
-    alarm = false;
+    if (alarmAktiv) letzteSendung = 0;   // Entwarnung sofort senden
+    alarmAktiv = false;
     alarmBestaetigt = false;
   }
 
-  analogWrite(WIO_BUZZER, (alarm && !alarmBestaetigt) ? 128 : 0);
+  analogWrite(WIO_BUZZER, (alarmAktiv && !alarmBestaetigt) ? 128 : 0);
 }
 
 void senden() {
@@ -637,7 +678,7 @@ void senden() {
   if (hatAussen) json += ", \"aussen\": " + zahl(aussen);
   json += ", \"grenzwert\": " + zahl(grenzwert);
   json += ", \"zuWarm\": " + String(zuWarm ? "true" : "false");
-  json += ", \"alarm\": " + String(alarm ? "true" : "false") + "}";
+  json += ", \"alarm\": " + String(alarmAktiv ? "true" : "false") + "}";
 
   if (mqtt.publish(MQTT_TOPIC, json.c_str())) {
     anzahlGesendet++;
@@ -679,11 +720,11 @@ void eingabenAbfragen() {
       grenzwertGespeichert = true;
       letzteSendung = 0;    // neuen Grenzwert sofort an Akenza senden
     }
-  } else if (druecken && alarm) {
+  } else if (druecken && alarmAktiv) {
     alarmBestaetigt = true;
   }
 
-  if (gedrueckt(WIO_KEY_C) && alarm) alarmBestaetigt = true;
+  if (gedrueckt(WIO_KEY_C) && alarmAktiv) alarmBestaetigt = true;
 
   if (SIMULATION) {
     if (gedrueckt(WIO_KEY_A)) temperatur += 1.0;
@@ -746,4 +787,3 @@ void loop() {
 
   delay(20);
 }
-
