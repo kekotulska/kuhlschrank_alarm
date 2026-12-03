@@ -18,6 +18,17 @@
  *   Taste C               : Alarm bestätigen (Buzzer aus)
  *
  * Zugangsdaten stehen in include/secrets.h (siehe include/secrets.example.h).
+ *
+ * Neu (Test-Vorschlag für die CoolGuard-App):
+ *   - Grenzwert per Downlink von Akenza empfangen (App -> Akenza -> Wio).
+ *     Der Wio abonniert dafür /down/<secret>/id/<deviceId>/# (wird aus MQTT_TOPIC gebildet,
+ *     secrets.h bleibt gleich). Erwartete Nachricht: {"grenzwert": 8.5}
+ *   - Grenzwert nur noch von -5 bis 20 °C (wie im Design), in 0.5er-Schritten.
+ *   - Backup auf die SD-Karte, falls eine steckt:
+ *       /coolguard_protokoll.csv  alle 30 s: zeit_utc,temperatur,aussen,grenzwert,alarm
+ *       /coolguard_grenzwert.txt  letzter Grenzwert, wird beim Start wieder geladen
+ *     Ohne SD-Karte läuft alles wie bisher.
+ *   - Uhrzeit für das Protokoll per NTP (pool.ntp.org), Angabe in UTC.
  */
 
 #include <Arduino.h>
@@ -26,6 +37,9 @@
 #include <TFT_eSPI.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
+#include <WiFiUdp.h>
+#include <Seeed_FS.h>
+#include "SD/Seeed_SD.h"
 
 #include "secrets.h"
 
@@ -49,6 +63,14 @@ const unsigned long ALARM_NACH_MS     = 60UL * 1000;   // so lange zu warm -> Al
 const unsigned long SENDE_INTERVALL   = 10UL * 1000;   // alle 10 Sekunden an Akenza
 const unsigned long MESS_INTERVALL    = 2UL * 1000;    // alle 2 Sekunden messen
 const unsigned long VERLAUF_INTERVALL = 30UL * 1000;   // alle 30 s ein Punkt -> 120 Punkte = 60 Min.
+
+const float GRENZWERT_MIN = -5.0;                      // erlaubter Bereich (wie im Design)
+const float GRENZWERT_MAX = 20.0;
+
+const unsigned long SD_INTERVALL      = 30UL * 1000;   // alle 30 s eine Zeile auf die SD-Karte
+const char* SD_PROTOKOLL = "/coolguard_protokoll.csv";
+const char* SD_GRENZWERT = "/coolguard_grenzwert.txt";
+const char* NTP_SERVER   = "pool.ntp.org";
 
 // ===========================================================================
 // Farben (aus dem Design, umgerechnet auf das Format des Bildschirms)
@@ -114,6 +136,15 @@ unsigned long letzteSendung = 0;
 unsigned long letzterVerlaufspunkt = 0;
 unsigned long anzahlGesendet = 0;
 
+// SD-Karte, Uhrzeit und Downlink
+bool  sdOk = false;
+unsigned long letzterSdEintrag = 0;
+bool  zeitOk = false;
+unsigned long ntpSekunden = 0;   // Unix-Zeit (UTC) beim letzten NTP-Abgleich
+unsigned long ntpMillis = 0;     // millis() beim letzten NTP-Abgleich
+unsigned long letzterNtpVersuch = 0;
+String downlinkTopic;
+
 // Verlauf der letzten 60 Minuten (Ringpuffer)
 const int VERLAUF_PUNKTE = 120;
 float verlaufInnen[VERLAUF_PUNKTE];
@@ -159,6 +190,156 @@ void verlaufMinMax(float& minW, float& maxW, float& mittel) {
     minW = min(minW, w); maxW = max(maxW, w); summe += w;
   }
   mittel = summe / verlaufAnzahl;
+}
+
+// Grenzwert auf 0.5er-Schritte runden und auf den erlaubten Bereich begrenzen
+float grenzwertPruefen(float wert) {
+  wert = round(wert * 2.0f) / 2.0f;
+  return constrain(wert, GRENZWERT_MIN, GRENZWERT_MAX);
+}
+
+// ===========================================================================
+// Uhrzeit per NTP (für das Protokoll auf der SD-Karte)
+// ===========================================================================
+
+void ntpHolen() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  letzterNtpVersuch = millis();
+
+  WiFiUDP udp;
+  byte paket[48];
+  memset(paket, 0, sizeof(paket));
+  paket[0] = 0b11100011;   // Version 4, Client-Modus
+  udp.begin(2390);
+  udp.beginPacket(NTP_SERVER, 123);
+  udp.write(paket, sizeof(paket));
+  udp.endPacket();
+
+  unsigned long start = millis();
+  while (millis() - start < 1500) {
+    if (udp.parsePacket() >= 48) {
+      udp.read(paket, sizeof(paket));
+      unsigned long seit1900 = ((unsigned long)paket[40] << 24) | ((unsigned long)paket[41] << 16) |
+                               ((unsigned long)paket[42] << 8)  |  (unsigned long)paket[43];
+      ntpSekunden = seit1900 - 2208988800UL;   // 1900 -> 1970
+      ntpMillis = millis();
+      zeitOk = true;
+      Serial.println("Uhrzeit per NTP gesetzt");
+      break;
+    }
+    delay(10);
+  }
+  udp.stop();
+  if (!zeitOk) Serial.println("NTP: keine Antwort");
+}
+
+// Zeit als Text, z.B. "2026-12-03 14:32:10" (UTC). Ohne NTP: Sekunden seit dem Start.
+String zeitText() {
+  if (!zeitOk) return "t+" + String(millis() / 1000UL) + "s";
+  unsigned long t = ntpSekunden + (millis() - ntpMillis) / 1000UL;
+  long tage = t / 86400UL;
+  unsigned long rest = t % 86400UL;
+  // Tage seit 1970 -> Datum (Algorithmus von H. Hinnant)
+  long z = tage + 719468;
+  long era = z / 146097;
+  long doe = z - era * 146097;
+  long yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+  long jahr = yoe + era * 400;
+  long doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  long mp = (5 * doy + 2) / 153;
+  long tag = doy - (153 * mp + 2) / 5 + 1;
+  long monat = mp < 10 ? mp + 3 : mp - 9;
+  if (monat <= 2) jahr++;
+  char text[40];
+  snprintf(text, sizeof(text), "%04ld-%02ld-%02ld %02lu:%02lu:%02lu",
+           jahr, monat, tag, rest / 3600UL, (rest % 3600UL) / 60UL, rest % 60UL);
+  return String(text);
+}
+
+// ===========================================================================
+// SD-Karte: Protokoll und Grenzwert sichern (nur wenn eine Karte steckt)
+// ===========================================================================
+
+void sdStarten() {
+  sdOk = SD.begin(SDCARD_SS_PIN, SDCARD_SPI);
+  if (!sdOk) {
+    Serial.println("Keine SD-Karte gefunden, Backup aus");
+    return;
+  }
+  Serial.println("SD-Karte gefunden, Backup an");
+
+  if (!SD.exists(SD_PROTOKOLL)) {
+    File f = SD.open(SD_PROTOKOLL, FILE_WRITE);
+    if (f) { f.println("zeit_utc,temperatur,aussen,grenzwert,alarm"); f.close(); }
+  }
+
+  // zuletzt gespeicherten Grenzwert laden
+  File g = SD.open(SD_GRENZWERT, FILE_READ);
+  if (g) {
+    String inhalt = g.readString();
+    g.close();
+    inhalt.trim();
+    if (inhalt.length() > 0) {
+      grenzwert = grenzwertPruefen(inhalt.toFloat());
+      Serial.println("Grenzwert von SD geladen: " + zahl(grenzwert));
+    }
+  }
+}
+
+void sdGrenzwertSpeichern() {
+  if (!sdOk) return;
+  File f = SD.open(SD_GRENZWERT, FILE_WRITE);   // FILE_WRITE überschreibt die Datei
+  if (f) { f.println(zahl(grenzwert)); f.close(); }
+}
+
+void sdProtokollieren() {
+  if (!sdOk) return;
+  File f = SD.open(SD_PROTOKOLL, FILE_APPEND);
+  if (!f) {
+    Serial.println("SD: Schreiben fehlgeschlagen");
+    return;
+  }
+  f.print(zeitText());
+  f.print(",");
+  f.print(zahl(temperatur));
+  f.print(",");
+  if (hatAussen) f.print(zahl(aussen));
+  f.print(",");
+  f.print(zahl(grenzwert));
+  f.print(",");
+  f.println(alarmAktiv ? 1 : 0);
+  f.close();
+}
+
+// ===========================================================================
+// Downlink von Akenza: neuer Grenzwert aus der App
+// Erwartet z.B. {"grenzwert": 8.5}
+// ===========================================================================
+
+void mqttNachricht(char* topic, byte* payload, unsigned int laenge) {
+  String text;
+  for (unsigned int i = 0; i < laenge; i++) text += (char)payload[i];
+  Serial.print("Downlink auf ");
+  Serial.print(topic);
+  Serial.print(": ");
+  Serial.println(text);
+
+  int pos = text.indexOf("grenzwert");
+  if (pos < 0) return;
+  pos = text.indexOf(':', pos);
+  if (pos < 0) return;
+  pos++;
+  while (pos < (int)text.length() && (text[pos] == ' ' || text[pos] == '"')) pos++;
+  if (pos >= (int)text.length()) return;
+  char c = text[pos];
+  if (!(isDigit(c) || c == '-' || c == '.')) return;   // keine Zahl -> ignorieren
+
+  grenzwert = grenzwertPruefen(text.substring(pos).toFloat());
+  grenzwertEntwurf = grenzwert;
+  grenzwertGespeichert = true;
+  sdGrenzwertSpeichern();
+  letzteSendung = 0;        // neuen Grenzwert sofort zurückmelden (= Bestätigung für die App)
+  Serial.println("Neuer Grenzwert aus der App: " + zahl(grenzwert));
 }
 
 // ===========================================================================
@@ -443,7 +624,7 @@ void zeichneGrenzwert() {
   tft.drawString("Warnung ab " + zahl(grenzwertEntwurf - WARN_ABSTAND) + " C", x, MAIN_Y + 104, 2);
   if (grenzwertGespeichert) {
     tft.setTextColor(C_ACCENT_LT);
-    tft.drawString("Gespeichert", x, MAIN_Y + 128, 2);
+    tft.drawString(sdOk ? "Auf SD gespeichert" : "Gespeichert", x, MAIN_Y + 128, 2);
   } else {
     tft.setTextColor(C_TEXT);
     tft.drawString("Druecken: speichern", x, MAIN_Y + 128, 2);
@@ -486,7 +667,7 @@ void zeichneStatus() {
   statusZeile(2, "IP-Adresse", ipText, C_TEXT);
   statusZeile(3, "MQTT (Akenza)", mqtt.connected() ? "Verbunden" : "Getrennt",
               mqtt.connected() ? C_ACCENT_LT : C_ALARM);
-  statusZeile(4, "Gesendet", String(anzahlGesendet) + " Nachrichten", C_TEXT);
+  statusZeile(4, "Gesendet", String(anzahlGesendet) + " Nachr." + (sdOk ? ", SD ok" : ", keine SD"), C_TEXT);
   statusZeile(5, "Laufzeit", laufzeit, C_TEXT);
 }
 
@@ -602,6 +783,13 @@ void mqttVerbinden() {
                        : mqtt.connect(MQTT_CLIENT_ID);
     if (ok) {
       Serial.println(mitLogin ? "Mit Akenza verbunden (mit Login)" : "Mit Akenza verbunden (ohne Login)");
+      // Downlinks (neuer Grenzwert aus der App) empfangen
+      if (mqtt.subscribe(downlinkTopic.c_str())) {
+        Serial.print("Downlink abonniert: ");
+        Serial.println(downlinkTopic);
+      } else {
+        Serial.println("Downlink abonnieren fehlgeschlagen");
+      }
     } else {
       // Status-Codes: -4 Timeout, -2 Verbindung fehlgeschlagen,
       // 2 ungültige Client ID, 4 falscher Username/Passwort, 5 nicht autorisiert
@@ -714,11 +902,12 @@ void eingabenAbfragen() {
   if (ansicht == GRENZWERT) {
     if (hoch)   { grenzwertEntwurf += 0.5; grenzwertGespeichert = false; }
     if (runter) { grenzwertEntwurf -= 0.5; grenzwertGespeichert = false; }
-    grenzwertEntwurf = constrain(grenzwertEntwurf, SKALA_MIN, SKALA_MAX);
+    grenzwertEntwurf = constrain(grenzwertEntwurf, GRENZWERT_MIN, GRENZWERT_MAX);
     if (druecken) {
       grenzwert = grenzwertEntwurf;
       grenzwertGespeichert = true;
-      letzteSendung = 0;    // neuen Grenzwert sofort an Akenza senden
+      sdGrenzwertSpeichern();
+      letzteSendung = 0;    // neuen Grenzwert sofort an Akenza senden (die App übernimmt ihn)
     }
   } else if (druecken && alarmAktiv) {
     alarmBestaetigt = true;
@@ -753,11 +942,21 @@ void setup() {
   pinMode(WIO_BUZZER, OUTPUT);
 
   if (!SIMULATION) sensoren.begin();
+  sdStarten();                       // lädt auch den zuletzt gespeicherten Grenzwert
+  grenzwert = grenzwertPruefen(grenzwert);
   grenzwertEntwurf = grenzwert;
+
+  // Downlink-Topic aus dem Uplink-Topic bilden: /up/<secret>/id/<id> -> /down/<secret>/id/<id>/#
+  downlinkTopic = String(MQTT_TOPIC);
+  downlinkTopic.replace("/up/", "/down/");
+  downlinkTopic += "/#";
 
   zeichneKopfzeile();
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  mqtt.setCallback(mqttNachricht);
+  mqtt.setBufferSize(512);           // Platz für Topic + Downlink-Nachricht
   wlanVerbinden();
+  ntpHolen();
   mqttVerbinden();
 
   messen();
@@ -783,6 +982,15 @@ void loop() {
 
   alarmLogik();
   senden();
+
+  if (sdOk && millis() - letzterSdEintrag >= SD_INTERVALL) {
+    sdProtokollieren();
+    letzterSdEintrag = millis();
+  }
+  // Uhrzeit: ohne NTP jede Minute neu versuchen, sonst alle 6 Stunden nachstellen
+  unsigned long ntpAbstand = zeitOk ? 6UL * 3600UL * 1000UL : 60UL * 1000UL;
+  if (millis() - letzterNtpVersuch >= ntpAbstand) ntpHolen();
+
   bildschirmAktualisieren();
 
   delay(20);
