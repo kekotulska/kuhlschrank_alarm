@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CoolGuard</string>
+
+    <!-- Allgemein -->
+    <string name="title_settings">Einstellungen</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_remove">Entfernen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_open">Öffnen</string>
+    <string name="action_allow">Erlauben</string>
+    <string name="action_ok">OK</string>
+    <string name="action_choose">Wählen</string>
+    <string name="cd_info">Erklärung</string>
+    <string name="action_ack">Alarm bestätigen</string>
+    <string name="action_add_device">Gerät hinzufügen</string>
+    <string name="action_edit_device">Gerät bearbeiten</string>
+    <string name="label_outside">Aussen</string>
+    <string name="label_limit">Grenzwert</string>
+    <string name="value_celsius">%1$s °C</string>
+    <string name="cd_logo">CoolGuard Logo</string>
+    <string name="cd_back">Zurück</string>
+    <string name="cd_limit_down">Grenzwert senken</string>
+    <string name="cd_limit_up">Grenzwert erhöhen</string>
+    <string name="since_time">Seit %1$s Uhr</string>
+    <string name="src_both">Erkannt von App und Wio</string>
+    <string name="src_wio">Gemeldet vom Wio</string>
+    <string name="src_app">Erkannt von der App</string>
+    <string name="warn_from">Warnung ab %1$s °C</string>
+
+    <!-- Zeitangaben -->
+    <string name="age_none">noch keine Daten</string>
+    <string name="age_seconds">%1$d s</string>
+    <string name="age_minutes">%1$d Min.</string>
+    <string name="age_hours">%1$d h</string>
+    <string name="age_day_one">1 Tag</string>
+    <string name="age_days">%1$d Tagen</string>
+    <string name="age_ago">vor %1$s</string>
+    <string name="duration_hours_minutes">%1$d h %2$d Min.</string>
+
+    <!-- Zustände -->
+    <string name="status_ok">OK</string>
+    <string name="status_warn">Warnung</string>
+    <string name="status_too_warm">Zu warm</string>
+    <string name="status_alarm">Alarm</string>
+    <string name="status_offline">Offline</string>
+    <string name="status_online">Online</string>
+    <string name="status_waiting">Warte…</string>
+
+    <!-- Reiter -->
+    <string name="tab_live">Live</string>
+    <string name="tab_history">Verlauf</string>
+
+    <!-- Home -->
+    <string name="home_no_device">Kein Gerät</string>
+    <string name="home_devices_one">1 Gerät</string>
+    <string name="home_devices_many">%1$d Geräte</string>
+    <string name="home_count_alarm">%1$s · %2$d Alarm</string>
+    <string name="home_count_ok">%1$s · alles OK</string>
+    <string name="action_done">Fertig</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="home_devices_title">Geräte</string>
+    <string name="home_online">%1$d von %2$d online</string>
+    <string name="home_empty">Noch keine Geräte. Füge deinen ersten Wio hinzu.</string>
+    <string name="home_conn_connected">Live-Daten über MQTT · verbunden</string>
+    <string name="home_conn_connecting">Live-Daten über MQTT · verbinde…</string>
+    <string name="home_conn_idle">Live-Daten über MQTT</string>
+    <string name="home_conn_error">MQTT: %1$s</string>
+    <string name="action_undo">Rückgängig</string>
+    <string name="device_removed">%1$s entfernt</string>
+    <string name="remove_title">%1$s entfernen?</string>
+    <string name="remove_text">Das Gerät verschwindet aus der Übersicht, und du bekommst keine Alarme mehr dafür. Die Messwerte in akenza und auf der SD-Karte im Wio bleiben erhalten. Du kannst es jederzeit wieder hinzufügen.</string>
+    <string name="banner_title">%1$s meldet %2$s °C</string>
+    <string name="banner_text">Grenzwert %1$s °C überschritten</string>
+    <string name="banner_text_ack">Grenzwert %1$s °C überschritten · bestätigt</string>
+    <string name="card_last_seen">zuletzt %1$s</string>
+    <string name="card_no_data">keine Daten</string>
+    <string name="card_no_connection">Keine Verbindung</string>
+    <string name="perm_title">Damit der Wecker sicher kommt</string>
+    <string name="perm_notif_title">Benachrichtigungen erlauben</string>
+    <string name="perm_notif_text">Sonst kann CoolGuard dich nicht warnen.</string>
+    <string name="perm_fs_title">Vollbild-Alarm erlauben</string>
+    <string name="perm_fs_text">Zeigt den Wecker auch auf dem Sperrbildschirm.</string>
+    <string name="perm_overlay_title">Über anderen Apps anzeigen</string>
+    <string name="perm_overlay_text">Damit der Wecker auch im Vollbild kommt, wenn du das Handy gerade benutzt. Sonst erscheint er nur als Meldung oben.</string>
+    <string name="perm_battery_title">Akku: nicht einschränken</string>
+    <string name="perm_battery_text">Sonst stoppt Android die Überwachung im Hintergrund.</string>
+
+    <!-- Gerät: Live -->
+    <string name="live_subtitle">Temperatur</string>
+    <string name="gauge_cd">%1$s Grad, Skala minus 10 bis 30 Grad, Grenzwert %2$s Grad</string>
+    <string name="gauge_no_value">kein Wert</string>
+    <string name="live_current">Aktuell</string>
+    <string name="live_updated">%1$s aktualisiert</string>
+    <string name="live_waiting">warte auf Daten</string>
+    <string name="chip_ok">OK: unter dem Grenzwert</string>
+    <string name="chip_warn">Warnung: nahe am Grenzwert</string>
+    <string name="chip_too_warm_in">Zu warm: Alarm in %1$s</string>
+    <string name="chip_alarm">Alarm: %1$s °C über dem Grenzwert</string>
+    <string name="chip_offline">Keine Daten seit %1$s</string>
+    <string name="chip_unknown">Warte auf Daten vom Wio</string>
+    <string name="sent_value">Gesendet: %1$s °C</string>
+    <string name="live_today">Heute</string>
+    <string name="min_value">Min %1$s °C</string>
+    <string name="max_value">Max %1$s °C</string>
+    <string name="live_last_60">Letzte 60 Minuten</string>
+    <string name="live_show_history">Verlauf ansehen</string>
+    <string name="live_too_few">Noch zu wenig Werte für eine Linie.</string>
+    <string name="legend_inside">Innen</string>
+    <string name="legend_limit">Grenzwert %1$s °C</string>
+    <string name="alarm_card_title">Grenzwert überschritten</string>
+    <string name="alarm_card_text">%1$s °C liegt über %2$s °C.</string>
+    <string name="alarm_card_text_since">%1$s °C liegt über %2$s °C. Seit %3$s Uhr.</string>
+    <string name="alarm_card_acked">Bestätigt. Der Ton ist aus, bis der Alarm vorbei ist.</string>
+
+    <!-- Gerät: Verlauf -->
+    <string name="range_1h">1 h</string>
+    <string name="range_24h">24 h</string>
+    <string name="range_7d">7 Tage</string>
+    <string name="csv_saved">CSV gespeichert (%1$s Werte)</string>
+    <string name="csv_failed">Export fehlgeschlagen: %1$s</string>
+    <string name="history_subtitle">%1$s · gespeichert auf dem Handy</string>
+    <string name="history_temp_in_c">Temperatur in °C</string>
+    <string name="history_empty">Keine Werte in diesem Zeitraum.</string>
+    <string name="axis_now">jetzt</string>
+    <string name="axis_60_min">vor 60 Min.</string>
+    <string name="axis_30_min">vor 30 Min.</string>
+    <string name="axis_24_h">vor 24 h</string>
+    <string name="axis_12_h">vor 12 h</string>
+    <string name="axis_7_days">vor 7 Tagen</string>
+    <string name="axis_3_5_days">vor 3.5 Tagen</string>
+    <string name="stat_min">Min</string>
+    <string name="stat_avg">Mittel</string>
+    <string name="stat_max">Max</string>
+    <string name="history_count">%1$s Werte</string>
+    <string name="history_local_hint">Die App speichert jeden empfangenen Wert (höchstens 8 Tage). Werte aus der Zeit, in der die App nicht lief, fehlen hier. Sie liegen auf der SD-Karte im Wio.</string>
+    <string name="history_reload">Aktualisieren</string>
+    <string name="history_export">Als CSV exportieren</string>
+
+    <!-- Gerät: Einstellungen -->
+    <string name="device_settings_subtitle">Gilt für dieses Gerät</string>
+    <string name="limit_text">Ab diesem Wert schickt der Wio einen Alarm, und die App startet den Wecker.</string>
+    <string name="limit_sending">Sende…</string>
+    <string name="limit_send">An Wio senden</string>
+    <string name="limit_not_sent">Nicht gesendet: %1$s</string>
+    <string name="limit_waiting">Gesendet: %1$s °C. Warte auf Bestätigung vom Wio…</string>
+    <string name="limit_no_confirm">Keine Bestätigung vom Wio. Läuft auf dem Wio die Version mit Downlink (Branch test/wio-downlink-sd)?</string>
+    <string name="action_discard">Verwerfen</string>
+    <string name="limit_wio_reports">Der Wio meldet %1$s °C. Der Wio speichert den Wert (mit SD-Karte auch auf der Karte).</string>
+
+    <!-- Gerät hinzufügen und bearbeiten -->
+    <string name="add_subtitle">Einen weiteren Wio überwachen</string>
+    <string name="add_hint">Die Angaben stehen in akenza beim Gerät unter «Send Data to this Device»: Uplink-Topic, Username, Passwort, Broker und Port.</string>
+    <string name="field_name">Name</string>
+    <string name="field_name_hint">z.B. Kühlbox Küche</string>
+    <string name="add_check">Verbindung prüfen</string>
+    <string name="add_searching">Verbinde und warte auf einen Messwert (bis 25 s)…</string>
+    <string name="add_found_sending">Verbunden: %1$s sendet Daten</string>
+    <string name="add_found_values">Innen %1$s °C · Aussen %2$s °C · Grenzwert %3$s °C</string>
+    <string name="add_no_data_title">Verbunden, aber kein Messwert</string>
+    <string name="add_no_data_text">In 25 s kam nichts an. Läuft der Wio, und stimmt das Uplink-Topic? Du kannst das Gerät trotzdem hinzufügen.</string>
+    <string name="add_soll_hint">Den Grenzwert übernimmt die App vom Wio. Ändern kannst du ihn danach beim Gerät unter «Einstellungen».</string>
+    <string name="field_uplink_topic">Uplink-Topic</string>
+    <string name="field_uplink_topic_hint">/up/…/id/coldguard-wio-01</string>
+    <string name="field_uplink_topic_error">Das Topic beginnt mit /up/ und endet mit /id/ und der Geräte-ID.</string>
+    <string name="field_username">Username</string>
+    <string name="field_password">Passwort</string>
+    <string name="field_password_keep">leer lassen = bleibt gleich</string>
+    <string name="field_password_missing">fehlt, bitte eintragen</string>
+    <string name="section_broker">Broker (nur ändern, wenn nötig)</string>
+    <string name="field_broker">Broker</string>
+    <string name="field_port">Port</string>
+    <string name="field_port_error">Port zwischen 1 und 65535</string>
+    <string name="field_tls">Verschlüsselt (TLS)</string>
+    <string name="field_tls_sub">Port 8883. Ohne TLS: Port 1883.</string>
+    <string name="tls_off_warning">Ohne TLS gehen Passwort und Messwerte unverschlüsselt durchs Netz.</string>
+    <string name="action_add">Hinzufügen</string>
+
+    <!-- App-Einstellungen -->
+    <string name="settings_subtitle_all">Gilt für alle Geräte</string>
+    <string name="sec_notifications">Benachrichtigungen</string>
+    <string name="set_alarm">Alarm-Benachrichtigung</string>
+    <string name="set_alarm_sub">Wecker im Vollbild, wenn der Grenzwert überschritten wird</string>
+    <string name="set_sound">Ton und Vibration</string>
+    <string name="set_sound_sub">Bei jedem Alarm, bis du ihn bestätigst</string>
+    <string name="set_clear">Entwarnung melden</string>
+    <string name="set_clear_sub">Wenn die Temperatur wieder sinkt</string>
+    <string name="set_notif_off">Benachrichtigungen sind für CoolGuard ausgeschaltet.</string>
+    <string name="set_open_notif">Benachrichtigungen öffnen</string>
+    <string name="set_fs_off">Vollbild-Alarm ist nicht erlaubt. Dann erscheint nur eine Meldung oben am Bildschirm.</string>
+    <string name="set_allow_fs">Vollbild erlauben</string>
+    <string name="set_overlay_off">«Über anderen Apps anzeigen» ist aus. Benutzt du das Handy gerade, erscheint der Alarm nur als Meldung oben.</string>
+    <string name="set_allow_overlay">Über anderen Apps erlauben</string>
+    <string name="sec_alarm_clock">Wecker</string>
+    <string name="set_silent">Auch bei Lautlos klingeln</string>
+    <string name="set_silent_sub" formatted="false">Nutzt die Wecker-Lautstärke. Steht sie auf 0, stellt die App sie während des Alarms auf 60 %.</string>
+    <string name="set_max">Lautstärke auf Maximum</string>
+    <string name="set_max_sub">Wecker-Lautstärke während des Alarms ganz hoch, danach zurück</string>
+    <string name="tone_label">Weckton</string>
+    <string name="tone_change">Ändern</string>
+    <string name="tone_dialog_title">Weckton wählen</string>
+    <string name="tone_group_strong">Deutlich</string>
+    <string name="tone_group_soft">Dezent</string>
+    <string name="tone_group_phone">Töne des Handys</string>
+    <string name="tone_sirene">Sirene</string>
+    <string name="tone_sirene_sub">Schnell steigender Heulton</string>
+    <string name="tone_warnpiep">Warnpiep</string>
+    <string name="tone_warnpiep_sub">Drei harte Pieptöne wie ein Rauchmelder</string>
+    <string name="tone_glocke">Glocke</string>
+    <string name="tone_glocke_sub">Zwei weiche Glockenschläge</string>
+    <string name="tone_melodie">Sanfte Melodie</string>
+    <string name="tone_melodie_sub">Drei sanfte Töne aufwärts</string>
+    <string name="tone_phone_default">Standard-Weckton des Handys</string>
+    <string name="tone_phone_unnamed">Ton des Handys</string>
+    <string name="tone_phone_other">Anderen Ton des Handys wählen…</string>
+    <string name="tone_preview">Probehören</string>
+    <string name="tone_stop">Probehören beenden</string>
+    <string name="tone_hint">Probehören nutzt die Wecker-Lautstärke des Handys. Steht sie auf 0, hörst du nichts.</string>
+    <string name="set_alarm_after">Alarm nach</string>
+    <string name="set_alarm_after_sub">So lange muss es zu warm sein. Der Wio wartet 60 s.</string>
+    <string name="sec_forward">Alarm weiterleiten</string>
+    <string name="forward_info">Im Wecker öffnet «WhatsApp» eine fertige Nachricht und «Anrufen» die Telefon-App. Beides gilt als «Alarm bestätigt». Die App ersetzt {Name} im Text durch den Namen des Geräts. Ist das Feld leer, gilt der Standardtext.</string>
+    <string name="forward_text_label">Nachricht</string>
+    <string name="forward_text_default">Ich habe einen Alarm des Gerätes {Name} bekommen. Kannst du dich bitte darum kümmern und nachsehen!? Besten Dank</string>
+    <string name="forward_whatsapp_label">WhatsApp-Kontakt</string>
+    <string name="forward_whatsapp_none">Keiner: WhatsApp fragt beim Senden</string>
+    <string name="forward_call_label">Anruf-Kontakt</string>
+    <string name="forward_call_none">Keiner: Telefon-App öffnet ohne Nummer</string>
+    <string name="forward_contact">%1$s · %2$s</string>
+    <string name="forward_pick_failed">Der Kontakt hat keine Nummer oder konnte nicht gelesen werden.</string>
+    <string name="cd_remove_contact">Kontakt entfernen</string>
+    <string name="delay_now">sofort</string>
+    <string name="delay_30">30 s</string>
+    <string name="delay_60">60 s</string>
+    <string name="delay_120">2 Min.</string>
+    <string name="sec_dnd">Bitte nicht stören</string>
+    <string name="dnd_text">Seit Android 15 darf keine App «Bitte nicht stören» ausschalten. Wecker kommen in diesem Modus meistens trotzdem durch. Damit auch die Alarm-Meldung durchkommt, erlaube CoolGuard als Ausnahme.</string>
+    <string name="dnd_ok">Zugriff erlaubt: Die Alarm-Meldung darf «Bitte nicht stören» durchbrechen.</string>
+    <string name="dnd_allow">1. Zugriff erlauben</string>
+    <string name="dnd_check">Ausnahmen prüfen</string>
+    <string name="dnd_open">2. Ausnahmen öffnen</string>
+    <string name="dnd_where">Dort CoolGuard bei «Apps» zulassen und «Wecker» eingeschaltet lassen.</string>
+    <string name="sec_connection">Verbindung</string>
+    <string name="sec_background">Hintergrund</string>
+    <string name="set_background">Überwachung im Hintergrund</string>
+    <string name="set_background_sub">Zeigt ein dauerhaftes Symbol in der Statusleiste</string>
+    <string name="set_battery_hint">Damit Alarme sicher ankommen: Akku-Nutzung der App auf «Nicht eingeschränkt» stellen.</string>
+    <string name="set_open_battery">Akku-Einstellungen öffnen</string>
+    <string name="set_battery_ok">Akku: nicht eingeschränkt</string>
+    <string name="about">CoolGuard 1.0 · Schriften Space Grotesk und Inter (SIL Open Font License)</string>
+    <string name="info_service">Dienst</string>
+    <string name="info_status">Status</string>
+    <string name="info_service_mqtt">MQTT (akenza)</string>
+    <string name="conn_hint">Die App verbindet sich mit den Zugangsdaten des Wio direkt mit dem Broker, ohne akenza-API. Die Zugangsdaten änderst du beim Gerät unter «Gerät bearbeiten».</string>
+    <string name="action_reconnect">Neu verbinden</string>
+    <string name="conn_connected">Verbunden</string>
+    <string name="conn_connecting">Verbinde…</string>
+    <string name="conn_no_devices">Kein Gerät eingerichtet</string>
+    <string name="conn_off">Aus</string>
+
+    <!-- Vollbild-Alarm -->
+    <string name="alarm_over">Wieder normal. Der Alarm ist vorbei.</string>
+    <string name="alarm_acked">Alarm bestätigt. Der Ton ist aus, die Überwachung läuft weiter.</string>
+    <string name="alarm_heading">ALARM · TEMPERATUR ZU HOCH</string>
+    <string name="alarm_all_clear">ENTWARNUNG</string>
+    <string name="alarm_unknown_device">Unbekanntes Gerät</string>
+    <string name="alarm_cooler_id">Kühlbox · %1$s</string>
+    <string name="label_actual">Ist</string>
+    <string name="label_soll">Soll</string>
+    <string name="label_diff">Differenz</string>
+    <string name="alarm_none">Kein aktiver Alarm.</string>
+    <string name="action_to_app">Zur App</string>
+    <string name="alarm_rings_silent">Klingelt auch bei Lautlos (Wecker-Lautstärke)</string>
+    <string name="action_whatsapp">WhatsApp</string>
+    <string name="action_call">Anrufen</string>
+    <string name="forward_no_app">Keine passende App gefunden.</string>
+
+    <!-- Benachrichtigungen -->
+    <string name="ch_monitor">Überwachung läuft</string>
+    <string name="ch_monitor_desc">Dauerhafte Anzeige, solange CoolGuard im Hintergrund überwacht</string>
+    <string name="ch_info">Entwarnung und Verbindung</string>
+    <string name="ch_info_desc">Temperatur wieder normal, Gerät sendet keine Daten</string>
+    <string name="ch_alarm">Temperatur-Alarm</string>
+    <string name="ch_alarm_desc">Wecker im Vollbild, wenn die Kühlbox zu warm ist</string>
+    <string name="action_stop">Beenden</string>
+    <string name="n_alarm_title">Temperatur zu hoch: %1$s °C</string>
+    <string name="n_soll">Soll %1$s °C</string>
+    <string name="n_since">seit %1$s Uhr</string>
+    <string name="n_clear_title">Wieder normal: %1$s °C</string>
+    <string name="n_clear_text">%1$s · seit %2$s Uhr unter dem Grenzwert</string>
+    <string name="n_offline_title">Keine Daten von %1$s</string>
+    <string name="n_offline_text">Seit %1$d Min. kein Messwert. Strom oder WLAN am Wio prüfen.</string>
+    <string name="ongoing_start_title">CoolGuard überwacht</string>
+    <string name="ongoing_start_text">Verbinde mit dem Broker…</string>
+    <string name="ongoing_connected">verbunden mit dem Broker</string>
+    <string name="ongoing_connecting">verbinde mit dem Broker…</string>
+    <string name="ongoing_no_devices">kein Gerät eingerichtet</string>
+    <string name="ongoing_off">aus</string>
+    <string name="ongoing_active">Überwachung aktiv</string>
+    <string name="ongoing_active_value">Überwachung aktiv: %1$s °C</string>
+    <string name="ongoing_outside">Aussen %1$s °C</string>
+    <string name="ongoing_alarm_count">Alarm bei %1$d von %2$d Geräten</string>
+    <string name="ongoing_active_count">Überwachung aktiv: %1$d Geräte</string>
+    <string name="ongoing_max">höchster Wert %1$s °C</string>
+
+    <!-- Fehler -->
+    <string name="err_connection_lost">Verbindung zum Broker unterbrochen</string>
+    <string name="err_mqtt_auth">Username oder Passwort falsch</string>
+    <string name="err_mqtt_topic">Broker lehnt das Abo des Uplink-Topics ab</string>
+    <string name="err_mqtt_client_id">Broker lehnt die Client-ID ab</string>
+    <string name="err_mqtt_broker">Broker nicht erreichbar</string>
+    <string name="err_mqtt_host">Broker-Adresse nicht gefunden oder keine Internetverbindung</string>
+    <string name="err_mqtt_tls">TLS-Verbindung fehlgeschlagen (Port und TLS prüfen)</string>
+    <string name="err_mqtt_incomplete">Zugangsdaten unvollständig (Gerät bearbeiten)</string>
+    <string name="err_timeout">Broker antwortet nicht (Zeitüberschreitung)</string>
+    <string name="err_unknown">Unbekannter Fehler</string>
+    <string name="err_with_detail">%1$s: %2$s</string>
+</resources>

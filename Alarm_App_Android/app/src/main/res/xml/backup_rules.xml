@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 10 und 11 (minSdk 29). Wegen allowBackup="false" wird dort ohnehin nichts gesichert. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="coolguard_secret.xml" />
+</full-backup-content>

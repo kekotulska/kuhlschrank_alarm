@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12 und neuer. allowBackup="false" sperrt nur Cloud- und ADB-Backup,
+    der Umzug auf ein neues Gerät (device-transfer) läuft trotzdem.
+    Die MQTT-Passwörter (coolguard_secret.xml) dürfen nie mit: Sie sind mit einem Schlüssel
+    aus dem Android Keystore verschlüsselt, der das Gerät nie verlässt.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <!-- Geräteliste und Einstellungen dürfen mit, der Messwert-Zwischenspeicher nicht -->
+        <include domain="sharedpref" path="coolguard_devices.xml" />
+        <include domain="sharedpref" path="coolguard_settings.xml" />
+        <exclude domain="sharedpref" path="coolguard_secret.xml" />
+    </device-transfer>
+</data-extraction-rules>
