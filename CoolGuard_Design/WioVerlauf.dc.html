@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>CoolGuard Wio Verlauf</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1116}
+</style>
+</helmet>
+<div style="width: 320px; height: 240px; box-sizing: border-box; background: #0E1116; color: #E6EDF3; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 24px; flex-shrink: 0; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; background: #161B22; border-bottom: 1px solid #2A3340">
+    <div style="display: flex; align-items: center; gap: 6px">
+      <svg width="14" height="14" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0C3B52"></rect><path d="M46.14 17.86A20 20 0 1 0 46.14 46.14" fill="none" stroke="#38BDF8" stroke-width="7" stroke-linecap="round"></path><path d="M39.07 24.93A10 10 0 1 0 42 32H32" fill="none" stroke="#E6EDF3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 600"><span style="color: #38BDF8">Cool</span>Guard</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 7px; font-size: 11px; color: #9AA7B4">
+      <span>wio-01</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19.5h.01"></path></svg>
+      <span role="img" aria-label="MQTT verbunden" style="width: 7px; height: 7px; border-radius: 50%; background: #38BDF8"></span>
+    </div>
+  </header>
+  <nav aria-label="Ansichten" style="height: 22px; flex-shrink: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid #2A3340; font-size: 11px">
+    <span style="display: flex; align-items: center; justify-content: center; font-weight: 500; color: #9AA7B4">Live</span>
+    <span style="display: flex; align-items: center; justify-content: center; font-weight: 600; color: #E6EDF3; box-shadow: inset 0 -2px 0 #38BDF8">Verlauf</span>
+    <span style="display: flex; align-items: center; justify-content: center; font-weight: 500; color: #9AA7B4">Grenzwert</span>
+    <span style="display: flex; align-items: center; justify-content: center; font-weight: 500; color: #9AA7B4">Status</span>
+  </nav>
+
+  <main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 6px 12px 6px; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #9AA7B4">
+      <span>60 Min., °C</span>
+      <span style="display: flex; align-items: center; gap: 10px">
+        <span style="display: flex; align-items: center; gap: 4px"><span style="width: 12px; border-top: 2px dotted #9AA7B4"></span>Aussen</span>
+        <span style="display: flex; align-items: center; gap: 4px"><span style="width: 12px; border-top: 2px dashed #FF6B5B"></span>Grenzwert</span>
+      </span>
+    </div>
+    <svg width="296" height="118" viewBox="0 0 296 118" role="img" aria-label="Letzte 60 Minuten: innen stabil um 4 Grad unter dem Grenzwert 8 Grad, aussen um 21 Grad">
+      <line x1="26" y1="106" x2="292" y2="106" stroke="#232B36" stroke-width="1"></line>
+      <line x1="26" y1="72.7" x2="292" y2="72.7" stroke="#232B36" stroke-width="1"></line>
+      <line x1="26" y1="39.3" x2="292" y2="39.3" stroke="#232B36" stroke-width="1"></line>
+      <line x1="26" y1="6" x2="292" y2="6" stroke="#232B36" stroke-width="1"></line>
+      <line x1="26" y1="79.3" x2="292" y2="79.3" stroke="#FF6B5B" stroke-opacity="0.8" stroke-width="1.5" stroke-dasharray="4 4"></line>
+      <text x="20" y="110" fill="#9AA7B4" font-size="11" font-family="Inter, sans-serif" text-anchor="end">0</text>
+      <text x="20" y="76.7" fill="#9AA7B4" font-size="11" font-family="Inter, sans-serif" text-anchor="end">10</text>
+      <text x="20" y="43.3" fill="#9AA7B4" font-size="11" font-family="Inter, sans-serif" text-anchor="end">20</text>
+      <text x="20" y="10" fill="#9AA7B4" font-size="11" font-family="Inter, sans-serif" text-anchor="end">30</text>
+      <polyline fill="none" stroke="#9AA7B4" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.5 5" points="26,35.3 40,35.3 54,35 68,35 82,35 96,34.7 110,34.7 124,34.7 138,34.3 152,34.3 166,34.3 180,34 194,34 208,34.3 222,34.3 236,34.3 250,34 264,34.3 278,34.3 292,34.3"></polyline>
+      <polyline fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="26,90.7 40,91 54,91.3 68,91.3 82,91.7 96,91.7 110,92 124,92 138,92.3 152,92 166,92.3 180,92.7 194,92.3 208,92 222,92 236,91.7 250,92 264,92.3 278,92 292,92"></polyline>
+      <circle cx="292" cy="92" r="3.5" fill="#38BDF8"></circle>
+    </svg>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 11px; color: #9AA7B4">
+      <span>Min <span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600; color: #E6EDF3">4.0</span></span>
+      <span style="text-align: center">Mittel <span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600; color: #E6EDF3">4.2</span></span>
+      <span style="text-align: right">Max <span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600; color: #E6EDF3">4.6</span></span>
+    </div>
+  </main>
+
+  <footer style="height: 18px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #9AA7B4; border-top: 1px solid #2A3340">Joystick links/rechts: Ansicht wechseln</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":320,"height":240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

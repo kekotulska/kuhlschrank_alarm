@@ -1,58 +1,154 @@
-# ColdGuard – kuhlschrank_alarm
+<p align="center">
+  <img src="docs/assets/kopf.svg" width="100%" alt="CoolGuard – Temperatur im Blick: auf dem Wio, im Browser und auf dem Handy.">
+</p>
 
-PCLS-Projekt (Physical Computing, ZHAW HS26): günstiger Temperatursensor für Kühlboxen und Kühlschränke, der kleinen Unternehmen zeigt, ob ihre Lebensmittel immer genügend gekühlt sind.
+**Abstract.** CoolGuard überwacht die Temperatur in Kühlboxen und Kühlschränken. Ein Wio Terminal misst mit einem DS18B20, zeigt den Wert an und sendet ihn per WLAN und MQTT an die IoT-Plattform akenza. Eine eigene Android-App liest mit und weckt bei zu hoher Temperatur wie ein Wecker, auch auf dem Sperrbildschirm.
 
-## Problem
+<table align="center">
+  <tr>
+    <td align="center" width="140"><a href="https://github.com/Jan-N-L"><img src="https://github.com/Jan-N-L.png?size=128" width="64" alt=""><br><b>Jan Landolt</b></a><br><sub>@Jan-N-L</sub></td>
+    <td align="center" width="140"><a href="https://github.com/bobajele"><img src="https://github.com/bobajele.png?size=128" width="64" alt=""><br><b>Elena Bobaj</b></a><br><sub>@bobajele</sub></td>
+    <td align="center" width="140"><a href="https://github.com/kekotulska"><img src="https://github.com/kekotulska.png?size=128" width="64" alt=""><br><b>Karolina Kotulska</b></a><br><sub>@kekotulska</sub></td>
+  </tr>
+</table>
 
-Lieferdienste, Caterer, Hofläden und kleine Restaurants müssen die Kühlkette einhalten. Ob eine Kühlbox unterwegs oder ein Kühlschrank über Nacht die Temperatur hält, merkt man oft erst, wenn es zu spät ist. Professionelle Überwachungssysteme sind für kleine Betriebe meist zu teuer.
+<p align="center"><sub>PCLS-Projekt · Physical Computing · ZHAW · HS26</sub></p>
 
-## Lösung
+---
 
-Ein Raspberry Pi Pico W mit Temperatursensor (DS18B20) misst laufend die Temperatur und sendet die Werte per WLAN/MQTT. Auf dem Terminal sieht man den aktuellen Wert und den Verlauf. Bleibt die Temperatur zu lange über dem Grenzwert, wird ein Alarm ausgelöst (z.B. via Telegram).
+## 1 Idee und Motivation
 
-**Warum WLAN?** Kühlschränke stehen meist dort, wo bereits WLAN vorhanden ist. Der Pico W hat WLAN eingebaut – kein zusätzliches Funkmodul, keine Zusatzkosten, Alarm ohne Verzögerung.
+Lieferdienste, Caterer, Hofläden und kleine Restaurants müssen die Kühlkette einhalten. Ob eine Kühlbox unterwegs oder ein Kühlschrank über Nacht die Temperatur hält, merkt man oft erst, wenn die Ware verdorben ist. Professionelle Überwachungssysteme sind für kleine Betriebe zu teuer.
 
-**Startup-Potenzial:** Sensor günstig verkaufen, Dashboard mit Alarm und Temperaturprotokoll als kleines Abo.
+**Ziel:** ein günstiger Sensor, der laufend misst, den Verlauf speichert und sofort alarmiert, wenn es zu lange zu warm ist. **Warum WLAN:** Kühlschränke stehen meist dort, wo es WLAN gibt, unterwegs reicht der Hotspot des Handys.
 
-## Projektziele
+## 2 Komponenten
 
-- **Minimalziel:** Pico W misst die Temperatur in einer Kühlbox und sendet sie per MQTT an den Server. Terminal zeigt Live-Wert und Verlauf (gespeichert als Protokoll) und löst Alarm aus, wenn die Temperatur zu lange über dem Grenzwert liegt.
-- **Festes Ziel:** Alarm per Push-Nachricht (z.B. Telegram) aufs Handy und Anzeige am Terminal.
-- **Ausbauziele:** Deckel-offen-Erkennung, mehrere Kühlboxen im Dashboard, Batteriebetrieb, Funk für Kühlboxen unterwegs ohne WLAN.
+| Komponente | Funktion |
+|:--|:--|
+| **Seeed Wio Terminal** | Mikrocontroller mit Bildschirm, Joystick, Tasten, Buzzer und WLAN. Misst, zeigt an, piept, sendet. |
+| **DS18B20** (wasserdicht) | Temperaturfühler in der Kühlbox, OneWire. Optional ein zweiter für aussen. |
+| **MQTT** | Leichtes Publish/Subscribe-Protokoll. Der Wio publiziert, App und akenza abonnieren. |
+| **akenza** | IoT-Plattform mit MQTT-Broker. Speichert den Verlauf, zeigt ihn im Browser, verschickt E-Mail und SMS. Ersetzt bei uns Node-RED. |
+| **Android-App** | Eigene App (Kotlin). Live-Wert, Verlauf, Vollbild-Wecker, Grenzwert an den Wio senden. |
+| **Handy-Hotspot** | WLAN für den Wio unterwegs. |
 
-## Systemaufbau
+## 3 Funktionsschema
+
+<p align="center">
+  <img src="docs/assets/system.svg" width="100%" alt="Funktionsschema: DS18B20 → Wio Terminal → akenza → Browser und Android-App. Der Grenzwert fliesst von der App über akenza zurück an den Wio.">
+</p>
+<p align="center"><sub><b>Abb. 1</b> · Datenfluss. Blau: Messwerte. Gelb gestrichelt: Grenzwert zurück an den Wio.</sub></p>
+
+1. Der Wio liest alle **2 s** den DS18B20.
+2. Alle **10 s** (bei Alarm sofort) publiziert er auf das Uplink-Topic von akenza:
+   ```json
+   { "temperatur": 4.2, "aussen": 21.5, "grenzwert": 8.0, "zuWarm": false, "alarm": false }
+   ```
+3. akenza speichert, zeigt und benachrichtigt. Die App abonniert dasselbe Topic.
+4. Ändert man den Grenzwert in der App, geht `{"grenzwert": 7.5}` über das Downlink-Topic zurück an den Wio.
+
+<p align="center">
+  <img src="docs/assets/zustaende.svg" width="100%" alt="Vier Zustände bei Grenzwert 8.0 °C: OK, zu warm, Alarm nach 60 Sekunden, offline.">
+</p>
+<p align="center"><sub><b>Abb. 2</b> · Zustände. Der Alarm kommt erst nach 60 s über dem Grenzwert.</sub></p>
+
+## 4 Umsetzung
+
+### 4.1 Wio Terminal · [`code/main code`](code/main%20code)
+
+Arduino C++ mit PlatformIO ([`code/platform.io code`](code/platform.io%20code)). Vier Ansichten: Live, Verlauf, Grenzwert, Status.
+
+- **Alarm mit Verzögerung.** `alarmLogik()` startet einen Zähler, sobald es zu warm ist, und löst erst nach `ALARM_NACH_MS` (60 s) aus. Kurzes Türöffnen gibt keinen Fehlalarm.
+- **Sofort senden bei Zustandswechsel.** Alarm, Entwarnung und neuer Grenzwert setzen `letzteSendung = 0`, `senden()` schickt dann ohne Wartezeit.
+- **Simulationsmodus.** Mit `SIMULATION = true` ändern Taste A/B die Temperatur. So liess sich alles ohne Fühler und ohne Kühlbox testen.
+- **Verlauf im Ringpuffer.** `verlaufSpeichern()` hält 120 Punkte (60 Min.) ohne dynamischen Speicher.
+- **Design auf dem Display.** Farben aus dem Stil, mit `rgb()` auf das RGB565-Format des Bildschirms umgerechnet. Neu gezeichnet wird nur, was sich ändert.
+- **Zugangsdaten getrennt.** WLAN und akenza stehen in `include/secrets.h`, nicht im Code.
+
+### 4.2 Android-App · [`Alarm_App_Android/`](Alarm_App_Android/)
+
+Kotlin, Jetpack Compose, Eclipse Paho MQTT. Details im [README der App](Alarm_App_Android/README.md).
+
+- **Direkt am Broker.** [`Mqtt.kt`](Alarm_App_Android/app/src/main/java/ch/zhaw/coolguard/net/Mqtt.kt) verbindet sich mit den Zugangsdaten des Wio zu `mqtt.akenza.io`, ohne Umweg über eine API.
+- **Wecker statt Benachrichtigung.** [`AlarmEngine.kt`](Alarm_App_Android/app/src/main/java/ch/zhaw/coolguard/alarm/AlarmEngine.kt) entscheidet, [`AlarmPlayer.kt`](Alarm_App_Android/app/src/main/java/ch/zhaw/coolguard/alarm/AlarmPlayer.kt) klingelt mit Wecker-Lautstärke, auch bei Lautlos. Entwarnung erst 0.5 °C unter dem Grenzwert (Hysterese).
+- **Läuft im Hintergrund.** [`MonitorService.kt`](Alarm_App_Android/app/src/main/java/ch/zhaw/coolguard/service/MonitorService.kt) als Foreground Service, startet nach Neustart wieder.
+- **Alarm weiterleiten.** Aus dem Wecker direkt WhatsApp-Nachricht oder Anruf an eine Vertretung.
+- **Getestet.** Unit-Tests für Alarmlogik und Parser ([`app/src/test`](Alarm_App_Android/app/src/test/java/ch/zhaw/coolguard/)).
+
+### 4.3 Gestaltung
+
+<p align="center">
+  <img src="docs/assets/stil.svg" width="100%" alt="Farben: Grund #0E1116, Fläche #161B22, OK #38BDF8, Warnung #F2B33D, Alarm #FF6B5B, Offline #5B6875. Schriften: Space Grotesk und Inter.">
+</p>
+<p align="center"><sub><b>Abb. 3</b> · Ein Stil für Wio, Browser und App. Farbe zeigt nur den Zustand, die Zahl steht immer zuerst.</sub></p>
+
+## 5 Dokumentation
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/assets/entwurf/wio_live.png" alt="Wio Terminal, Ansicht Live: 4.2 °C, OK."></td>
+    <td align="center" width="50%"><img src="docs/assets/entwurf/wio_alarm.png" alt="Wio Terminal, Ansicht Live im Alarm: 9.3 °C, rot."></td>
+  </tr>
+  <tr><td colspan="2" align="center"><sub><b>Abb. 4</b> · Bildschirm des Wio, normal und im Alarm (Entwurf)</sub></td></tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/assets/entwurf/app_live.png" alt="App, Live-Ansicht mit 4.2 °C."></td>
+    <td align="center" width="33%"><img src="docs/assets/entwurf/app_wecker.png" alt="App, Vollbild-Wecker bei 9.3 °C."></td>
+    <td align="center" width="33%"><img src="docs/assets/entwurf/app_benachrichtigungen.png" alt="App, Benachrichtigungen: Alarm, Entwarnung, Dauermeldung."></td>
+  </tr>
+  <tr><td colspan="3" align="center"><sub><b>Abb. 5</b> · App: Live, Vollbild-Wecker, Benachrichtigungen (Entwurf)</sub></td></tr>
+</table>
+
+> **Fotos folgen:** Aufbau mit Kühlbox (`docs/assets/foto_aufbau.jpg`), akenza-Dashboard (`docs/assets/akenza_dashboard.png`), Wecker auf dem Handy (`docs/assets/handy_alarm.jpg`).
+
+## 6 Reflexion
+
+**Funktioniert hat**
+- Messen, Anzeigen und Senden auf dem Wio allein. Der Pico W aus der ersten Skizze fiel weg, ein Gerät weniger.
+- akenza statt Node-RED: Broker, Verlauf und E-Mail/SMS ohne eigenen Server.
+- Die App liest am Broker mit und sendet den Grenzwert zurück (getestet 03.12.2026 mit MQTT Studio).
+- Der Simulationsmodus: Wir konnten Logik und Bildschirm testen, bevor der Fühler da war.
+
+**Nicht oder nur teilweise**
+- WLAN auf dem Wio in Python (CircuitPython) hätte eine neue Funk-Firmware gebraucht. Wir blieben bei Arduino C++.
+- Dass ein zweiter Client bei akenza mitlesen darf, ist nicht offiziell dokumentiert.
+- Android schränkt Hintergrund-Apps stark ein (Doze, «Bitte nicht stören» ab Android 15). Die App muss Ausnahmen anfragen.
+- Grenzwert per Downlink und SD-Backup liegen erst im Branch [`test/wio-downlink-sd`](https://github.com/kekotulska/kuhlschrank_alarm/tree/test/wio-downlink-sd).
+
+**Gelernt**
+- Ein Alarm braucht Zeit und Hysterese, sonst nervt er und wird ignoriert.
+- Erst simulieren, dann aufbauen.
+- KI ist extrem gut im Android-Apps bauen. Mit der nötigen Software, Android Studio (die Leider extrem viel Speicherplatz benötigt) ist es sehr einfach ein App zu Programmieren und zu Installieren. 
+- Ein gemeinsamer Stil für alle Geräte macht den Zustand überall gleich lesbar. Es ist sinvoll zuerst das Desing zu machen, denn so kann man auch gleich die Funktionen definieren und einpflegen.
+
+---
+
+<details>
+<summary><b>Anhang</b> · Loslegen, Bedienung, Repo</summary>
+
+**Wio:** PlatformIO-Projekt, `code/platform.io code` → `platformio.ini`, `code/main code` → `src/main.cpp`, Zugangsdaten in `include/secrets.h`. Hochladen, Monitor 115200 Baud.
+**App:** Ordner `Alarm_App_Android` in Android Studio öffnen, Run.
+
+| Eingabe am Wio | Wirkung |
+|:--|:--|
+| Joystick ◀ ▶ | Ansicht wechseln |
+| Joystick ▲ ▼ | Grenzwert ± 0.5 °C |
+| Joystick drücken / Taste C | Grenzwert speichern / Alarm bestätigen |
+| Taste A / B | Temperatur ± 1 °C (nur Simulation) |
 
 ```
-DS18B20 ──► Pico W ──WLAN/MQTT──► MQTT-Broker ──► Server/Terminal ──► Alarm (Telegram)
-                                                      │
-                                                      └─► Verlauf/Protokoll (CSV)
+code/                Wio-Firmware, WLAN- und Fühlertests
+Alarm_App_Android/   Android-App
+docs/                Grafiken und Skript dazu
+ABGABE/              Projektdokumentation
+Hilfsmittel/         Datenblätter
 ```
+</details>
 
-Der Pico W liest regelmässig die Temperatur aus (z.B. alle 5 Minuten) und publiziert sie an den MQTT-Broker. Der Server abonniert die Nachrichten, speichert den Verlauf, zeigt ihn im Terminal an und prüft, ob die Temperatur zu lange über dem Grenzwert liegt.
-
-## Komponenten
-
-| Komponente | Zweck | Anzahl |
-|---|---|---|
-| Raspberry Pi Pico W | Sensor auslesen, per WLAN senden | 1 |
-| Temperatursensor DS18B20 (wasserdicht, mit Kabel) | Temperatur in der Kühlbox messen | 1 |
-| USB-Netzteil / Powerbank | Stromversorgung | 2 |
-| Kleines Gehäuse | Schutz für den Pico | 1 |
-| Kabel, Breadboard, Jumper | Aufbau Prototyp | – |
-| MQTT-Broker | Dashboard, Verlauf, Alarm | – |
-| Micro-SD-Karte | Daten am Terminal auslesen | 1 |
-
-## Projektplan
-
-| Woche | Meilenstein |
-|---|---|
-| KW 48 (23.–29.11.) | Idee festlegen, Dokumentation abgeben, Material bestellen ✅ |
-| KW 49 (30.11.–6.12.) | Sensor am Pico W / Wio-Terminal auslesen, Pico mit WLAN verbinden, HTML-Seite mit Testdaten |
-| KW 50 (7.–13.12.) | Temperatur per MQTT senden, Daten kommen im Server an, Alarm-Logik |
-| KW 51 (14.–18.12.) | Push-Nachricht, Test mit der Kühlbox, Pitch vorbereiten, Demo-Day |
-
-## Repo-Struktur
-
-- [code/](code/) – MicroPython-Code (Temperatur, WLAN, Sensortests)
-- [ABGABE/](ABGABE/) – Projektdokumentation (Abgabe)
-- [Hilfsmittel/](Hilfsmittel/) – Datenblätter und Unterlagen
+<p align="center">
+  <img src="docs/assets/symbol.svg" width="48" alt="CoolGuard-Symbol"><br>
+  <sub><a href="LICENSE">MIT-Lizenz</a></sub>
+</p>

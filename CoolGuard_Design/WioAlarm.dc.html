@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>CoolGuard Wio Alarm</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1116}
+</style>
+</helmet>
+<div style="width: 320px; height: 240px; box-sizing: border-box; background: #0E1116; color: #E6EDF3; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 24px; flex-shrink: 0; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; background: #161B22; border-bottom: 1px solid #2A3340">
+    <div style="display: flex; align-items: center; gap: 6px">
+      <svg width="14" height="14" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0C3B52"></rect><path d="M46.14 17.86A20 20 0 1 0 46.14 46.14" fill="none" stroke="#38BDF8" stroke-width="7" stroke-linecap="round"></path><path d="M39.07 24.93A10 10 0 1 0 42 32H32" fill="none" stroke="#E6EDF3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 600"><span style="color: #38BDF8">Cool</span>Guard</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 7px; font-size: 11px; color: #9AA7B4">
+      <span>wio-01</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19.5h.01"></path></svg>
+      <span role="img" aria-label="MQTT verbunden" style="width: 7px; height: 7px; border-radius: 50%; background: #38BDF8"></span>
+    </div>
+  </header>
+  <nav aria-label="Ansichten" style="height: 22px; flex-shrink: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid #2A3340; font-size: 11px">
+    <span style="display: flex; align-items: center; justify-content: center; font-weight: 600; color: #E6EDF3; box-shadow: inset 0 -2px 0 #FF6B5B">Live</span>
+    <span style="display: flex; align-items: center; justify-content: center; font-weight: 500; color: #9AA7B4">Verlauf</span>
+    <span style="display: flex; align-items: center; justify-content: center; font-weight: 500; color: #9AA7B4">Grenzwert</span>
+    <span style="display: flex; align-items: center; justify-content: center; font-weight: 500; color: #9AA7B4">Status</span>
+  </nav>
+
+  <main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 8px 12px 10px; display: flex; flex-direction: column; justify-content: space-between; background: #2A1411; box-shadow: inset 0 0 0 2px #FF6B5B">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start">
+      <div style="display: flex; flex-direction: column">
+        <span style="font-size: 11px; color: #E6C9C5">Aktuell</span>
+        <div style="display: flex; align-items: flex-start; gap: 2px">
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 68px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; color: #FFB4AA">9.3</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 500; color: #E6C9C5; margin-top: 6px">°C</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-top: 2px">
+        <span style="padding: 3px 12px; border-radius: 999px; background: #FF6B5B; font-size: 13px; font-weight: 700; color: #1A0B0A">ALARM</span>
+        <span style="display: flex; flex-direction: column; align-items: flex-end; padding: 4px 8px; border-radius: 8px; background: #3A1C18; border: 1px solid #7A2E26">
+          <span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #E6C9C5"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#E6C9C5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="M20 12h2"></path><path d="m19.07 4.93-1.41 1.41"></path><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"></path><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"></path></svg>Aussen</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600; line-height: 1.1; color: #E6EDF3">24.8 °C</span>
+        </span>
+        <span style="font-size: 11px; color: #E6C9C5">seit 14:32</span>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="position: relative; height: 10px">
+        <div style="position: absolute; inset: 0; border-radius: 5px; background: #3A1C18; overflow: hidden">
+          <span style="position: absolute; top: 0; bottom: 0; left: 40%; width: 5%; background: #F2B33D; opacity: 0.4"></span>
+          <span style="position: absolute; top: 0; bottom: 0; left: 45%; width: 55%; background: #FF6B5B; opacity: 0.4"></span>
+          <span style="position: absolute; top: 0; bottom: 0; left: 0; width: 48.25%; border-radius: 5px; background: #FF6B5B"></span>
+        </div>
+        <span style="position: absolute; left: 45%; top: -3px; width: 2px; height: 16px; margin-left: -1px; background: #E6EDF3"></span>
+      </div>
+      <div style="position: relative; height: 14px; font-size: 11px; color: #E6C9C5">
+        <span style="position: absolute; left: 0">−10</span>
+        <span style="position: absolute; left: 45%; transform: translateX(-50%); color: #E6EDF3">8 Grenzwert</span>
+        <span style="position: absolute; right: 0">30 °C</span>
+      </div>
+    </div>
+  </main>
+
+  <footer style="height: 18px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #FFB4AA; border-top: 1px solid #2A3340">Joystick drücken: Alarm bestätigen</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":320,"height":240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
