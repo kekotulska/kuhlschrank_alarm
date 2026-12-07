@@ -10,9 +10,12 @@
             "includePath": [
                 "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/include",
                 "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/src",
+                "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/Seeed_Arduino_LCD",
                 "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/DallasTemperature",
                 "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/OneWire",
                 "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/PubSubClient/src",
+                "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/DFRobot_DHT20",
+                "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/Wire",
                 "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/Seeed Arduino SFUD@src-3c29824e80d052669ae39435b7978a55/src",
                 "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/Seeed Arduino rpcWiFi/src",
                 "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/Seeed Arduino FS@src-98343620f455fd23b1c5916e46fab1df/src",
@@ -40,12 +43,10 @@
                 "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/HID",
                 "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/I2S/src",
                 "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/LoRaWan",
-                "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/Seeed_Arduino_LCD",
                 "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/SoftwareSerial",
                 "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/TimerTC3",
                 "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/TimerTCC0",
                 "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/USBHost/src",
-                "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/Wire",
                 ""
             ],
             "browse": {
@@ -53,9 +54,12 @@
                 "path": [
                     "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/include",
                     "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/src",
+                    "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/Seeed_Arduino_LCD",
                     "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/DallasTemperature",
                     "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/OneWire",
                     "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/PubSubClient/src",
+                    "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/DFRobot_DHT20",
+                    "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/Wire",
                     "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/Seeed Arduino SFUD@src-3c29824e80d052669ae39435b7978a55/src",
                     "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/Seeed Arduino rpcWiFi/src",
                     "C:/Users/kekot/Dokumente/zhaw/Semester 3/pcls/PlatformIO/kuhlschrank_alarm/.pio/libdeps/seeed_wio_terminal/Seeed Arduino FS@src-98343620f455fd23b1c5916e46fab1df/src",
@@ -83,12 +87,10 @@
                     "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/HID",
                     "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/I2S/src",
                     "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/LoRaWan",
-                    "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/Seeed_Arduino_LCD",
                     "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/SoftwareSerial",
                     "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/TimerTC3",
                     "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/TimerTCC0",
                     "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/USBHost/src",
-                    "C:/Users/kekot/.platformio/packages/framework-arduino-samd-seeed/libraries/Wire",
                     ""
                 ]
             },
