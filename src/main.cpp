@@ -623,11 +623,25 @@ void mqttVerbinden() {
 // ===========================================================================
 
 void messen() {
-  // --- AUSSEN: DHT20 (Grove Temp&Humidity V2.1, I2C) - funktioniert jetzt ---
-  float t20 = dht20.getTemperature();
-  if (t20 > -50 && t20 < 80) {
-    aussen = t20;
-    hatAussen = true;      // Aussen-Kaestchen anzeigen (jetzt echt!)
+  // --- AUSSEN: DHT20 - falls beim Start nicht bereit, hier erneut versuchen ---
+  static bool dht20Ok = false;
+  static bool gemeldet = false;
+  if (!dht20Ok) dht20Ok = dht20.begin();
+  if (dht20Ok && !gemeldet) {
+    Serial.println(">>> DHT20 erkannt - echte Aussen-Werte!");
+    gemeldet = true;
+  }
+  if (dht20Ok) {
+    float t20 = dht20.getTemperature();
+    if (t20 > -50 && t20 < 80) {
+      aussen = t20;
+      hatAussen = true;
+    }
+  }
+
+  // Demo fuer "Aussen", solange kein echter DHT20-Wert kommt
+  if (SIMULATION && !hatAussen) {
+    aussen = 21.5 + (random(-3, 4) / 10.0);
   }
 
   // --- INNEN: DS18B20 (wasserdicht, OneWire an Pin D0) - ab Freitag ---
@@ -758,11 +772,13 @@ void setup() {
   pinMode(WIO_BUZZER, OUTPUT);
 
   // DHT20 (Aussen) starten
-  Wire.begin();
-  while (!dht20.begin()) {
-    Serial.println("DHT20 nicht gefunden - Kabel checken!");
-    delay(1000);
+    Wire.begin();
+  if (dht20.begin()) {
+    Serial.println("DHT20 bereit.");
+  } else {
+    Serial.println("DHT20 noch nicht bereit - wird automatisch erneut versucht.");
   }
+
   // DS18B20 (Innen) suchen - darf auch fehlen, bis Freitag
   sensoren.begin();
   dsDa = (sensoren.getDeviceCount() > 0);
