@@ -27,7 +27,9 @@ Lieferdienste, Caterer, Hofläden und kleine Restaurants müssen die Kühlkette 
 | Komponente | Funktion |
 |:--|:--|
 | **Seeed Wio Terminal** | Mikrocontroller mit Bildschirm, Joystick, Tasten, Buzzer und WLAN. Misst, zeigt an, piept, sendet. |
-| **DS18B20** (wasserdicht) | Temperaturfühler in der Kühlbox, OneWire. Optional ein zweiter für aussen. |
+| **DS18B20** (wasserdicht) | Temperaturfühler in der Kühlbox, OneWire. |
+| **Grove Temperatur & Humidity Sensor V2.1** | Temperaturfühler für Messung der Aussentemperatur. |
+| **microSDHC** carte | SD Card für Speicherung der Temperaturmessung. |
 | **MQTT** | Leichtes Publish/Subscribe-Protokoll. Der Wio publiziert, App und akenza abonnieren. |
 | **akenza** | IoT-Plattform mit MQTT-Broker. Speichert den Verlauf, zeigt ihn im Browser, verschickt E-Mail und SMS. Ersetzt bei uns Node-RED. |
 | **Android-App** | Eigene App (Kotlin). Live-Wert, Verlauf, Vollbild-Wecker, Grenzwert an den Wio senden. |
