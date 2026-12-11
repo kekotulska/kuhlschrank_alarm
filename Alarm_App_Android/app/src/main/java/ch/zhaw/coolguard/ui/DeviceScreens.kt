@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -27,7 +29,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,14 +39,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ch.zhaw.coolguard.R
 import ch.zhaw.coolguard.data.Device
 import ch.zhaw.coolguard.net.MqttConfig
 import ch.zhaw.coolguard.net.Topics
+import kotlinx.coroutines.flow.drop
 
 @Composable
 fun Field(
@@ -57,39 +60,54 @@ fun Field(
     error: String? = null,
     multiLine: Boolean = false,
 ) {
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = C.Ok, unfocusedBorderColor = C.Border, disabledBorderColor = C.Border,
+        errorBorderColor = C.Alarm,
+        focusedContainerColor = C.Surface, unfocusedContainerColor = C.Surface, disabledContainerColor = C.SurfaceDim,
+        errorContainerColor = C.Surface,
+        cursorColor = C.Ok, focusedTextColor = C.Text, unfocusedTextColor = C.Text, disabledTextColor = C.Muted,
+        errorTextColor = C.Text,
+    )
+    val placeholder: (@Composable () -> Unit)? = hint?.let { { Text(it, style = body(16.sp, C.Offline)) } }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = body(13.sp, C.Muted, FontWeight.Medium))
-        OutlinedTextField(
-            value = value,
-            onValueChange = onChange,
-            enabled = enabled,
-            singleLine = !multiLine,
-            minLines = if (multiLine) 3 else 1,
-            isError = error != null,
-            textStyle = body(16.sp),
-            placeholder = hint?.let { { Text(it, style = body(16.sp, C.Offline)) } },
-            visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-            shape = RoundedCornerShape(12.dp),
-            keyboardOptions = KeyboardOptions(
-                capitalization = if (capitalize || multiLine) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
-                autoCorrectEnabled = multiLine,
-                keyboardType = when {
-                    password -> KeyboardType.Password
-                    number -> KeyboardType.Number
-                    else -> KeyboardType.Text
-                },
-                imeAction = if (multiLine) ImeAction.Default else ImeAction.Next,
-            ),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = C.Ok, unfocusedBorderColor = C.Border, disabledBorderColor = C.Border,
-                errorBorderColor = C.Alarm,
-                focusedContainerColor = C.Surface, unfocusedContainerColor = C.Surface, disabledContainerColor = C.SurfaceDim,
-                errorContainerColor = C.Surface,
-                cursorColor = C.Ok, focusedTextColor = C.Text, unfocusedTextColor = C.Text, disabledTextColor = C.Muted,
-                errorTextColor = C.Text,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (password) {
+            // Passwortfeld von Material 3: verdeckt die Eingabe, kein Kopieren. Hält den Text selbst (TextFieldState)
+            // und meldet jede Änderung an onChange.
+            val state = rememberTextFieldState(value)
+            val latest by rememberUpdatedState(onChange)
+            LaunchedEffect(state) { snapshotFlow { state.text.toString() }.drop(1).collect { latest(it) } }
+            OutlinedSecureTextField(
+                state = state,
+                enabled = enabled,
+                isError = error != null,
+                textStyle = body(16.sp),
+                placeholder = placeholder,
+                shape = RoundedCornerShape(12.dp),
+                colors = colors,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            OutlinedTextField(
+                value = value,
+                onValueChange = onChange,
+                enabled = enabled,
+                singleLine = !multiLine,
+                minLines = if (multiLine) 3 else 1,
+                isError = error != null,
+                textStyle = body(16.sp),
+                placeholder = placeholder,
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = if (capitalize || multiLine) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
+                    autoCorrectEnabled = multiLine,
+                    keyboardType = if (number) KeyboardType.Number else KeyboardType.Text,
+                    imeAction = if (multiLine) ImeAction.Default else ImeAction.Next,
+                ),
+                colors = colors,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (error != null) Text(error, style = body(12.sp, C.Alarm))
     }
 }

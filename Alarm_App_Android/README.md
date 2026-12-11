@@ -25,7 +25,7 @@ Der Build-Ordner liegt ausserhalb von OneDrive: `<Benutzerordner>/.build/CoolGua
 | Live-Werte | MQTT (Eclipse Paho 1.2.5), Abo auf das Uplink-Topic des Wio, im Hintergrunddienst |
 | Verlauf 1 h / 24 h / 7 Tage, CSV | Werte, die die App empfangen hat (auf dem Handy, 8 Tage). Werte aus der Zeit ohne App liegen nur auf der SD-Karte im Wio |
 | Diagramm | Zeitachse mit Uhrzeiten und Tagen. Maximieren (Symbol oder Antippen), dann zwei Finger zoomen, ein Finger verschieben, Doppeltippen zeigt alles. Hoch oder quer |
-| Grenzwert an den Wio | `{"grenzwert": 7.5}` auf `/down/<secret>/id/<geräte-id>/grenzwert` (QoS 1, nicht retained) |
+| Grenzwert an den Wio | `{"grenzwert": 7.5}` auf `/down/<secret>/id/<geräte-id>` (QoS 1, nicht retained). Der Wio abonniert dieses Topic (oder `…/#`) |
 | Grenzwert vom Wio | Feld `grenzwert` im Uplink, gilt als massgebend |
 | Alarm | innen > Grenzwert während 60 s (einstellbar) **oder** `alarm: true` vom Wio |
 | Ende des Alarms | innen ≤ Grenzwert − 0.5 °C und Wio meldet keinen Alarm |
@@ -40,7 +40,7 @@ Erwartete Uplink-Nachricht des Wio (so sendet es `code/main code`):
 `{"temperatur": 4.2, "aussen": 21.5, "grenzwert": 8.0, "zuWarm": false, "alarm": false}`
 
 ## Voraussetzungen
-- Für den Grenzwert aus der App braucht der Wio die Version mit Downlink (Branch `test/wio-downlink-sd`). Der Original-Code abonniert das Downlink-Topic nicht.
+- Für den Grenzwert aus der App braucht der Wio den aktuellen Code aus `src/main.cpp` (main) mit `MQTT_TOPIC_DOWN` in `secrets.h`.
 - Das Passwort wird verschlüsselt auf dem Handy gespeichert (Android Keystore) und nie gesichert oder auf ein neues Handy übertragen.
 
 ## Noch zu prüfen (nicht offiziell dokumentiert)
@@ -53,7 +53,7 @@ Erwartete Uplink-Nachricht des Wio (so sendet es `code/main code`):
 2. Am Wio mit Taste A über den Grenzwert: nach 60 s Wecker im Vollbild, auch bei gesperrtem Bildschirm und auf Lautlos.
 3. «Alarm bestätigen»: Ton aus. Temperatur senken: Entwarnung.
 4. Im Wecker «WhatsApp»: Ton aus, WhatsApp öffnet mit der Nachricht (mit Kontakt direkt im Chat). «Anrufen»: Telefon-App mit der Nummer. Bei gesperrtem Handy zuerst entsperren.
-5. Grenzwert in der App ändern › «An Wio senden»: Wio zeigt den neuen Wert, App meldet «bestätigt» (nur mit Branch `test/wio-downlink-sd`).
+5. Grenzwert in der App ändern › «An Wio senden»: Wio zeigt den neuen Wert, App meldet «bestätigt» (Wio mit `src/main.cpp` ab Commit `6f8f409`).
 6. Grenzwert am Wio ändern: App übernimmt ihn.
 7. Wio ausschalten: nach 5 Min. Meldung «Keine Daten».
 8. Verlauf ansehen, Diagramm maximieren, zoomen und verschieben, quer drehen. CSV exportieren.

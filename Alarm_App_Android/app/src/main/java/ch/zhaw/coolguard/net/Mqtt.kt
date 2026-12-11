@@ -59,11 +59,13 @@ fun Device.mqttConfig(password: String) = MqttConfig(host, port, tls, username, 
 
 /** Topics nach dem Muster von akenza: /up/<secret>/id/<geräte-id> und /down/<secret>/id/<geräte-id>/... */
 object Topics {
-    /** Unter-Topic für den Grenzwert. Der Wio (Branch test/wio-downlink-sd) abonniert /down/<secret>/id/<id>/#. */
-    private const val DOWNLINK_SUB = "grenzwert"
-
+    /**
+     * Downlink-Topic ohne Unter-Topic: /down/<secret>/id/<id>.
+     * Passt zum Wio-Code auf main (abonniert genau dieses Topic) und zum Test-Branch (abonniert .../#,
+     * das schliesst das Topic selbst ein).
+     */
     fun downlink(uplink: String): String =
-        uplink.trim().trimEnd('/').replaceFirst("/up/", "/down/") + "/" + DOWNLINK_SUB
+        uplink.trim().trimEnd('/').replaceFirst("/up/", "/down/")
 
     /** Geräte-ID: der Teil nach "/id/" (sonst der letzte Teil des Topics). */
     fun deviceId(uplink: String): String {

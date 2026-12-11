@@ -85,7 +85,7 @@ fun AlarmScreen(
     val state = when {
         done != null -> done
         !active -> stringResource(R.string.alarm_over)
-        a?.acknowledged == true -> ackedText
+        a.acknowledged -> ackedText
         else -> null
     }
 
@@ -168,7 +168,7 @@ fun AlarmScreen(
                 )
             }
             // Weiterleiten, solange der Alarm läuft (auch nach dem Bestätigen)
-            if (active && key != null) {
+            if (key != null && active) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SecondaryButton(stringResource(R.string.action_whatsapp), { onWhatsApp(key); done = ackedText },
                         Modifier.weight(1f), color = C.AlarmText, border = C.AlarmBorder, icon = Ic.Message, height = 52.dp)

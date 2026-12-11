@@ -12,3 +12,4 @@
 #define MQTT_PASS      "l2uugmym3570j2a45mg7z1j7v0aisax8"   // Password aus Akenza → API-Configuration
 #define MQTT_TOPIC     "/up/l2uugmym3570j2a45mg7z1j7v0aisax8/id/coldguard-wio-01"   // Uplink Topic
 #define MQTT_CLIENT_ID "coldguard-wio-01"   // Device ID
+#define MQTT_TOPIC_DOWN "/down/l2uugmym3570j2a45mg7z1j7v0aisax8/id/coldguard-wio-01/#"   // Downlink: Grenzwert aus der App
