@@ -30,6 +30,9 @@
 
 #include "secrets.h"
 
+#include <Seeed_FS.h>
+#include "SD/Seeed_SD.h"
+
 // ===========================================================================
 // Einstellungen
 // ===========================================================================
@@ -46,7 +49,7 @@ const float WARN_ABSTAND     = 2.0;              // Warnzone: 2 °C unter dem Gr
 const float SKALA_MIN        = -10.0;            // Balken auf der Live-Ansicht
 const float SKALA_MAX        = 30.0;
 
-const unsigned long ALARM_NACH_MS     = 60UL * 1000;   // so lange zu warm -> Alarm (Demo: 1 Minute)
+const unsigned long ALARM_NACH_MS     = 30UL * 1000;   // Zeit nach dem Alarm wird aufgelöst (Demo: 30 Sekunden) )
 const unsigned long SENDE_INTERVALL   = 10UL * 1000;   // alle 10 Sekunden an Akenza
 const unsigned long MESS_INTERVALL    = 2UL * 1000;    // alle 2 Sekunden messen
 const unsigned long VERLAUF_INTERVALL = 30UL * 1000;   // alle 30 s ein Punkt -> 120 Punkte = 60 Min.
@@ -130,6 +133,10 @@ int  gezeichneteAnsicht = -1;
 int  gezeichneterZustand = -1;
 bool gezeichnetWlan = false, gezeichnetMqtt = false;
 
+
+bool sdDa = false;                      // SD-Karte erkannt?
+unsigned long letzteSdSpeicherung = 0;
+const unsigned long SD_INTERVALL = 30UL * 1000;   // alle 30 s eine Zeile
 // ===========================================================================
 // Hilfsfunktionen
 // ===========================================================================
@@ -656,6 +663,7 @@ void messen() {
   }
   // wenn dsDa == false: temperatur bleibt beim Demo-Wert (4.2)
 }
+//Verlauf der Messungen in RAM Speichern - Ringpuffer mit 120 Punkten (60 Minuten) - Bildchirmansicht Verlauf
 void verlaufSpeichern() {
   int idx;
   if (verlaufAnzahl < VERLAUF_PUNKTE) {
@@ -667,6 +675,14 @@ void verlaufSpeichern() {
   }
   verlaufInnen[idx] = temperatur;
   verlaufAussen[idx] = aussen;
+}
+
+//Verfaluf der Messungen auf SD-Karte speichern - alle 30 Sekunden eine Zeile - sobald SD-Karte erkannt wurde
+void sdProbieren() {
+  if (sdDa) return;
+  if (!SD.begin(SDCARD_SS_PIN, SDCARD_SPI)) return;   // keine Karte -> spaeter erneut
+  sdDa = true;
+  Serial.println(">>> SD-Karte erkannt - Log aktiv!");
 }
 
 void alarmLogik() {
@@ -766,6 +782,8 @@ void setup() {
   tft.setRotation(3);
   tft.fillScreen(C_BG);
 
+  sdProbieren(); //chekt SD-Karte, falls vorhanden
+
   int pins[] = {WIO_KEY_A, WIO_KEY_B, WIO_KEY_C, WIO_5S_UP, WIO_5S_DOWN,
                 WIO_5S_LEFT, WIO_5S_RIGHT, WIO_5S_PRESS};
   for (int p : pins) pinMode(p, INPUT_PULLUP);
@@ -794,7 +812,9 @@ void setup() {
   messen();
   verlaufSpeichern();
   letzterVerlaufspunkt = millis();
+
 }
+
 
 void loop() {
   if (WiFi.status() != WL_CONNECTED) wlanVerbinden();
@@ -810,6 +830,22 @@ void loop() {
   if (millis() - letzterVerlaufspunkt >= VERLAUF_INTERVALL) {
     verlaufSpeichern();
     letzterVerlaufspunkt = millis();
+  }
+//Speicherung
+  if (millis() - letzteSdSpeicherung >= SD_INTERVALL) {
+    sdProbieren();                     // Karte spaeter eingesteckt? -> aktivieren
+    if (sdDa) {
+      File logDatei = SD.open("/coolguard_log.csv", FILE_APPEND);
+      if (logDatei) {
+        String zeile = String(millis()) + ";" + zahl(temperatur) + ";"
+                     + zahl(aussen) + ";" + zahl(grenzwert) + "\n";
+        logDatei.print(zeile);
+        logDatei.close();               // Datei sofort schliessen = Daten sind sicher auf der Karte
+      } else {
+        Serial.println("SD: Datei konnte nicht geoeffnet werden!");
+      }
+    }
+    letzteSdSpeicherung = millis();
   }
 
   alarmLogik();
