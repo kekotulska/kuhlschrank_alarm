@@ -27,7 +27,9 @@ Lieferdienste, Caterer, Hofläden und kleine Restaurants müssen die Kühlkette 
 | Komponente | Funktion |
 |:--|:--|
 | **Seeed Wio Terminal** | Mikrocontroller mit Bildschirm, Joystick, Tasten, Buzzer und WLAN. Misst, zeigt an, piept, sendet. |
-| **DS18B20** (wasserdicht) | Temperaturfühler in der Kühlbox, OneWire. Optional ein zweiter für aussen. |
+| **DS18B20** (wasserdicht) | Temperaturfühler in der Kühlbox, OneWire. |
+| **DHT20 / I²C** | Temperaturfühler für Messung der Aussentemperatur. |
+| **microSDHC** carte | SD Card für Speicherung der Temperaturmessung. |
 | **MQTT** | Leichtes Publish/Subscribe-Protokoll. Der Wio publiziert, App und akenza abonnieren. |
 | **akenza** | IoT-Plattform mit MQTT-Broker. Speichert den Verlauf, zeigt ihn im Browser, verschickt E-Mail und SMS. Ersetzt bei uns Node-RED. |
 | **Android-App** | Eigene App (Kotlin). Live-Wert, Verlauf, Vollbild-Wecker, Grenzwert an den Wio senden. |
@@ -55,22 +57,36 @@ Lieferdienste, Caterer, Hofläden und kleine Restaurants müssen die Kühlkette 
 
 ## 4 Umsetzung
 
-### 4.1 Wio Terminal · [`code/main code`](code/main%20code)
+### 4.1 Wio Terminal · [`src/main.cpp`](src/main.cpp)
 
-Arduino C++ mit PlatformIO ([`code/platform.io code`](code/platform.io%20code)). Vier Ansichten: Live, Verlauf, Grenzwert, Status.
+Arduino C++ mit PlatformIO. Vier Ansichten: Live, Verlauf, Grenzwert, Status.
 
-- **Alarm mit Verzögerung.** `alarmLogik()` startet einen Zähler, sobald es zu warm ist, und löst erst nach `ALARM_NACH_MS` (60 s) aus. Kurzes Türöffnen gibt keinen Fehlalarm.
+**Werkzeugkette und Setup:**
+- **Warum C++ statt MicroPython.** Das Wio Terminal unterstützt zwar MicroPython/CircuitPython, jedoch werden WLAN und Bluetooth (Realtek RTL8720DN) dort nicht unterstützt. Für WLAN + MQTT war Arduino C++ therefore die einzige Option.
+- **Entwicklungsumgebung.** VS Code mit der PlatformIO-IDE-Erweiterung. Das Projekt wird durch [`platformio.ini`](platformio.ini) im Repo-Root definiert: Board `seeed_wio_terminal`, Framework Arduino. Die Bibliotheken (rpcWiFi, PubSubClient, OneWire, DallasTemperature, DFRobot_DHT20, Seeed_FS, TFT_eSPI) stehen in `lib_deps` und werden beim ersten Build automatisch heruntergeladen – kein manuelles Installieren.
+- **Workflow: bauen → flashen → beobachten.** `pio run --target upload` kompiliert `src/main.cpp` inkl. `include/secrets.h` zu einer Firmware und flasht sie per USB auf das Board. `pio device monitor` zeigt die seriellen Ausgaben (115200 Baud) live an.
+- **Zugangsdaten getrennt.** WLAN und Akenza stehen in `include/secrets.h`, nicht im Code. Diese Datei ist bewusst **nicht im Repo** (.gitignore) und muss pro Person mit eigenen Werten angelegt werden. Da die Zugangsdaten beim Kompilieren in die Firmware eingebrannt werden, gilt: jede Änderung erfordert einen neuen Upload. Das Board liest keine Dateien – es führt nur die zuletzt geflashte Firmware aus.
+- **Aufgaben im Team.** Elena: MQTT-Verbindung, Wio-Bildschirm. Jan: App, Dashboard. Karolina: Sensorablese (DHT20, DS18B20), SD-Speicherung, Grenzwert-Downlink, Status-Debug. Integrationstest und Präsentation: alle.
+
+**Funktionen:**
+- **Zwei Sensoren, automatisch erkannt.** `messen()` liest den DS18B20 (innen, OneWire an Pin D0) und den DHT20 (aussen, I²C an BCM2/BCM3 = linker Grove-Port). Beim Start prüft `setup()`, welche Sensoren angeschlossen sind; fehlende Sensoren fallen automatisch auf Demo-Werte zurück – das Gerät läuft nie wegen eines fehlenden Fühlers nicht.
+- **Bekannte Einschränkung (DHT20 / I²C).** Steckt der DHT20 bereits beim Einschalten, kann er den I²C-Bus blockieren (SDA hängt fest). Abhilfe: Sensor nach dem Start kurz ab- und wieder anstecken; danach misst er stabil. Der Innensensor (OneWire) ist davon nicht betroffen.
+- **Alarm mit Verzögerung.** `alarmLogik()` startet einen Zähler, sobald es zu warm ist, und löst erst nach `ALARM_NACH_MS` (30 s) aus. Kurzes Türöffnen gibt keinen Fehlalarm.
 - **Sofort senden bei Zustandswechsel.** Alarm, Entwarnung und neuer Grenzwert setzen `letzteSendung = 0`, `senden()` schickt dann ohne Wartezeit.
+- **Bidirektionales MQTT.** Uplink an `/up/...` (Messwerte alle 10 s als JSON), Downlink-Abo auf `/down/...`: ändert man den Grenzwert in der App, übernimmt der Wio ihn (Callback `mqttNachricht()`) und bestätigt mit einer sofortigen Nachricht zurück.
+- **Logging auf SD-Karte.** Ist eine Karte eingelegt (FAT32, bis 16 GB), schreibt der Wio alle 30 s eine Zeile in `coolguard_log.csv` (`millis;temperatur;aussen;grenzwert`) – Erkennung und Start des Logs erfolgen automatisch, auch wenn die Karte erst später eingesteckt wird. Datei direkt in R/Excel auswertbar.
+- **Verlauf im Ringpuffer.** `verlaufSpeichern()` hält 120 Punkte (60 Min.) ohne dynamischen Speicher. Der Puffer lebt im RAM und wird beim Neustart geleert; für dauerhafte Daten sorgt die SD-Karte.
+- **Statusbericht für Fehlersuche.** Jede Minute meldet `statusMelden()` über die serielle Schnittstelle, ob die Sensoren echt messen (oder Demo-Werte aktiv) und ob die SD-Karte erkannt wurde.
+- **Robuster Start ohne Endlos-Warten.** Kein blockierendes `while` beim Sensor-Init: fehlt ein Baustein, bootet das Gerät trotzdem durch und versucht die Erkennung später erneut (`sdProbieren()`, DHT20-Retry in `messen()`).
+- **Design auf dem Display.** Farben aus dem Stil, mit `rgb()` auf das RGB565-Format des Bildschirms umgerechnet. Neu gezeichnet wird nur, was sich ändert (`signatur()`).
 - **Simulationsmodus.** Mit `SIMULATION = true` ändern Taste A/B die Temperatur. So liess sich alles ohne Fühler und ohne Kühlbox testen.
-- **Verlauf im Ringpuffer.** `verlaufSpeichern()` hält 120 Punkte (60 Min.) ohne dynamischen Speicher.
-- **Design auf dem Display.** Farben aus dem Stil, mit `rgb()` auf das RGB565-Format des Bildschirms umgerechnet. Neu gezeichnet wird nur, was sich ändert.
-- **Zugangsdaten getrennt.** WLAN und akenza stehen in `include/secrets.h`, nicht im Code.
 
 ### 4.2 Android-App · [`Alarm_App_Android/`](Alarm_App_Android/)
 
 Kotlin, Jetpack Compose, Eclipse Paho MQTT. Details im [README der App](Alarm_App_Android/README.md).
 
 - **Direkt am Broker.** [`Mqtt.kt`](Alarm_App_Android/app/src/main/java/ch/zhaw/coolguard/net/Mqtt.kt) verbindet sich mit den Zugangsdaten des Wio zu `mqtt.akenza.io`, ohne Umweg über eine API.
+- **Bidirektional.** Die App abonniert den Uplink des Wio und kann den Grenzwert per Downlink an das Gerät senden.
 - **Wecker statt Benachrichtigung.** [`AlarmEngine.kt`](Alarm_App_Android/app/src/main/java/ch/zhaw/coolguard/alarm/AlarmEngine.kt) entscheidet, [`AlarmPlayer.kt`](Alarm_App_Android/app/src/main/java/ch/zhaw/coolguard/alarm/AlarmPlayer.kt) klingelt mit Wecker-Lautstärke, auch bei Lautlos. Entwarnung erst 0.5 °C unter dem Grenzwert (Hysterese).
 - **Läuft im Hintergrund.** [`MonitorService.kt`](Alarm_App_Android/app/src/main/java/ch/zhaw/coolguard/service/MonitorService.kt) als Foreground Service, startet nach Neustart wieder.
 - **Alarm weiterleiten.** Aus dem Wecker direkt WhatsApp-Nachricht oder Anruf an eine Vertretung.
