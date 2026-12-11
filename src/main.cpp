@@ -137,6 +137,9 @@ bool gezeichnetWlan = false, gezeichnetMqtt = false;
 bool sdDa = false;                      // SD-Karte erkannt?
 unsigned long letzteSdSpeicherung = 0;
 const unsigned long SD_INTERVALL = 30UL * 1000;   // alle 30 s eine Zeile
+
+unsigned long letzterStatus = 0; //Debugging: Status alle 60 Sekunden ausgeben
+const unsigned long STATUS_INTERVALL = 60UL * 1000;   // alle 60 s
 // ===========================================================================
 // Hilfsfunktionen
 // ===========================================================================
@@ -622,9 +625,39 @@ void mqttVerbinden() {
       if (WiFi.status() != WL_CONNECTED) wlanVerbinden();
     }
   }
+  // Downlink abonnieren, damit die App den Grenzwert senden kann
+  if (mqtt.subscribe(MQTT_TOPIC_DOWN)) {
+  Serial.println("Downlink abonniert - App kann Grenzwert senden");
+  } else {
+    Serial.print("Subscribe fehlgeschlagen, Status: ");
+    Serial.println(mqtt.state());
+  }
   zeichneKopfzeile();
 }
 
+//Download von Grenzwert aus Akenza (MQTT) - JSON-Format: {"grenzwert": 7.5}
+void mqttNachricht(char* topic, byte* payload, unsigned int len) {
+  String msg = "";
+  for (unsigned int i = 0; i < len; i++) msg += (char)payload[i];
+  Serial.println("Downlink empfangen: " + msg);
+
+  // Erwartet z.B.: {"grenzwert": 7.5}
+  int pos = msg.indexOf("grenzwert");
+  if (pos >= 0) {
+    int dp = msg.indexOf(':', pos);
+    if (dp >= 0) {
+      float g = msg.substring(dp + 1).toFloat();
+      if (g > -10 && g < 40) {          // Plausibilitaet
+        grenzwert = g;
+        grenzwertEntwurf = g;
+        grenzwertGespeichert = true;
+        Serial.print("Neuer Grenzwert aus App: ");
+        Serial.println(g);
+        letzteSendung = 0;               // Bestaetigung sofort zurueckschicken
+      }
+    }
+  }
+}
 // ===========================================================================
 // Messen, Verlauf, Alarm-Logik, Senden
 // ===========================================================================
@@ -663,6 +696,28 @@ void messen() {
   }
   // wenn dsDa == false: temperatur bleibt beim Demo-Wert (4.2)
 }
+
+//Debug-Ausgabe auf serieller Schnittstelle - Statusbericht
+void statusMelden() {
+  Serial.println("--- Statusbericht ---");
+  if (dsDa) {
+    Serial.println("Sensor fuer Innentemperatur aktiv");
+  } else {
+    Serial.println("Temperatur aktuell: Demo-Wert");
+  }
+  if (hatAussen) {
+    Serial.println("Sensor fuer Aussentemperatur aktiv");
+  } else {
+    Serial.println("Aussentemperatur: Demo-Wert");
+  }
+  if (sdDa) {
+    Serial.println("SD-Karte erkannt - Messdaten werden gespeichert");
+  } else {
+    Serial.println("Keine SD-Karte");
+  }
+  Serial.println("---------------------");
+}
+
 //Verlauf der Messungen in RAM Speichern - Ringpuffer mit 120 Punkten (60 Minuten) - Bildchirmansicht Verlauf
 void verlaufSpeichern() {
   int idx;
@@ -805,7 +860,9 @@ void setup() {
   grenzwertEntwurf = grenzwert;
 
   zeichneKopfzeile();
+
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  mqtt.setCallback(mqttNachricht);
   wlanVerbinden();
   mqttVerbinden();
 
@@ -830,6 +887,11 @@ void loop() {
   if (millis() - letzterVerlaufspunkt >= VERLAUF_INTERVALL) {
     verlaufSpeichern();
     letzterVerlaufspunkt = millis();
+  }
+  // Debug-Statusmeldung auf serieller Schnittstelle alle 5 Minuten
+    if (millis() - letzterStatus >= STATUS_INTERVALL) {
+    statusMelden();
+    letzterStatus = millis();
   }
 //Speicherung
   if (millis() - letzteSdSpeicherung >= SD_INTERVALL) {
