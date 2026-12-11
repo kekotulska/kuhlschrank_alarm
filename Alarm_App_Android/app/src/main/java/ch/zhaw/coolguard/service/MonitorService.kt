@@ -1,5 +1,6 @@
 package ch.zhaw.coolguard.service
 
+import android.app.KeyguardManager
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -7,6 +8,8 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -290,7 +293,8 @@ class MonitorService : Service() {
             if (alarmShownFor != key) {
                 val d = hub.devices.get(key)!!
                 val a = hub.engine.snapshot()[key]
-                Notifications.notify(this, Notifications.ID_ALARM, Notifications.alarm(this, d, a?.last?.innen, a?.soll ?: d.soll, a?.since))
+                val direct = canOpenDirectly()
+                Notifications.notify(this, Notifications.ID_ALARM, Notifications.alarm(this, d, a?.last?.innen, a?.soll ?: d.soll, a?.since, popup = !direct))
                 openAlarmScreen(key)
                 alarmShownFor = key
             }
@@ -308,10 +312,17 @@ class MonitorService : Service() {
     }
 
     /**
-     * Wecker immer im Vollbild: Wird das Handy gerade benutzt, zeigt Android den Full-Screen-Intent nur als
-     * Meldung oben. Darum den Wecker zusätzlich direkt öffnen. Android erlaubt das aus dem Hintergrund nur mit
-     * «Über anderen Apps anzeigen» (oder wenn die App offen ist), sonst wird der Start still ignoriert.
+     * Wecker immer im Vollbild, nie als Banner:
+     * - Handy gesperrt oder dunkel: Der Full-Screen-Intent der Meldung öffnet den Wecker.
+     * - Handy wird benutzt: Android würde den Full-Screen-Intent nur als Banner zeigen. Darum den Wecker direkt
+     *   öffnen und die Meldung still ablegen. Aus dem Hintergrund erlaubt Android das nur mit
+     *   «Über anderen Apps anzeigen». Fehlt diese Erlaubnis, bleibt nur das Banner (sonst käme gar nichts).
      */
+    private fun canOpenDirectly(): Boolean =
+        Settings.canDrawOverlays(this) &&
+            getSystemService(PowerManager::class.java).isInteractive &&
+            !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
     private fun openAlarmScreen(key: String) {
         try {
             startActivity(Notifications.alarmScreen(this, key))

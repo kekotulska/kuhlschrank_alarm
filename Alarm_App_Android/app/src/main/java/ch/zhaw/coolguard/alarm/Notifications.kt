@@ -90,8 +90,12 @@ object Notifications {
             .putExtra(EXTRA_DEVICE_KEY, key)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
 
-    /** Wecker: Meldung mit Vollbild (Full-Screen-Intent) und «Alarm bestätigen». */
-    fun alarm(ctx: Context, device: Device, innen: Double?, soll: Double, since: Long?): Notification {
+    /**
+     * Meldung zum Wecker mit «Alarm bestätigen».
+     * popup = true: Alarm-Kanal mit Full-Screen-Intent (öffnet bei gesperrtem oder dunklem Handy den Vollbild-Wecker).
+     * popup = false: Der Wecker ist schon direkt offen, die Meldung liegt nur still in der Leiste (kein Banner oben).
+     */
+    fun alarm(ctx: Context, device: Device, innen: Double?, soll: Double, since: Long?, popup: Boolean): Notification {
         val fullScreen = PendingIntent.getActivity(
             ctx, 20, alarmScreen(ctx, device.key),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -103,17 +107,17 @@ object Notifications {
             innen?.let { ctx.getString(R.string.value_celsius, fmtDiff(it - soll)) },
             since?.let { ctx.getString(R.string.n_since, timeOfDay(it)) },
         ).joinToString(" · ")
-        return NotificationCompat.Builder(ctx, alarmChannelId(ctx))
+        return NotificationCompat.Builder(ctx, if (popup) alarmChannelId(ctx) else CH_MONITOR)
             .setSmallIcon(R.drawable.ic_stat_coolguard)
             .setColor(0xFFFF6B5B.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setPriority(if (popup) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setFullScreenIntent(fullScreen, true)
+            .apply { if (popup) setFullScreenIntent(fullScreen, true) else setSilent(true) }
             .setContentIntent(fullScreen)
             .addAction(0, ctx.getString(R.string.action_ack), serviceAction(ctx, MonitorService.ACTION_ACK, device.key, 21))
             .build()

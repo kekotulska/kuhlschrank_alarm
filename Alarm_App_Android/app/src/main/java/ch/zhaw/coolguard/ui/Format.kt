@@ -27,6 +27,20 @@ private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 fun timeOfDay(ts: Long): String = HM.format(Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefault()))
 
+private val DAY = DateTimeFormatter.ofPattern("EEE d.M.")
+
+/** Mitternacht (Ortszeit) des Tages von [ts]. */
+fun startOfDay(ts: Long): Long {
+    val zone = ZoneId.systemDefault()
+    return Instant.ofEpochMilli(ts).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+}
+
+/** Zeitachse: Mitternacht als Tag (z.B. "Mo. 8.12."), sonst Uhrzeit (z.B. "14:30"). */
+fun axisTime(ts: Long): String {
+    val t = Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefault())
+    return if (t.hour == 0 && t.minute == 0) DAY.format(t) else HM.format(t)
+}
+
 /** Alter ohne "vor", z.B. "3 s", "5 Min.", "2 h", "3 Tagen" (passt nach "vor" und nach "seit"). */
 @Composable
 fun age(ts: Long, now: Long): String {

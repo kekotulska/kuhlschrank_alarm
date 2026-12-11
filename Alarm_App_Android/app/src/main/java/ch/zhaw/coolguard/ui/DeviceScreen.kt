@@ -27,17 +27,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +55,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.zhaw.coolguard.R
 import ch.zhaw.coolguard.alarm.AlarmEngine
@@ -250,7 +256,8 @@ private enum class Range(@param:StringRes val label: Int, val ms: Long) {
 
 @Composable
 private fun HistoryTab(vm: AppViewModel, device: Device, alarm: AlarmEngine.DeviceAlarm?) {
-    var range by remember { mutableStateOf(Range.H24) }
+    var range by rememberSaveable { mutableStateOf(Range.H24) }
+    var maximized by rememberSaveable { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     val version by vm.sampleVersion.collectAsState()
     val scope = rememberCoroutineScope()
@@ -291,18 +298,20 @@ private fun HistoryTab(vm: AppViewModel, device: Device, alarm: AlarmEngine.Devi
             }
 
             Card(Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.history_temp_in_c), style = body(13.sp, C.Muted, FontWeight.Medium))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.history_temp_in_c), style = body(13.sp, C.Muted, FontWeight.Medium), modifier = Modifier.weight(1f))
+                    if (data.size >= 2) {
+                        IconButton({ maximized = true }, Modifier.size(36.dp)) {
+                            Icon(Ic.Maximize, stringResource(R.string.cd_maximize), tint = C.Muted, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
                 if (data.size < 2) {
-                    Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
                         Text(stringResource(R.string.history_empty), style = body(14.sp, C.Muted))
                     }
                 } else {
-                    TempChart(data, soll, from, now, Modifier.fillMaxWidth().height(180.dp))
-                    Row {
-                        Text(stringResource(axisLabel(range, 0)), style = body(11.sp, C.Muted), modifier = Modifier.weight(1f))
-                        Text(stringResource(axisLabel(range, 1)), style = body(11.sp, C.Muted), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                        Text(stringResource(R.string.axis_now), style = body(11.sp, C.Muted), modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    }
+                    TempChart(data, soll, from, now, Modifier.fillMaxWidth().height(200.dp).clickable { maximized = true })
                 }
                 Legend(soll)
             }
@@ -327,13 +336,47 @@ private fun HistoryTab(vm: AppViewModel, device: Device, alarm: AlarmEngine.Devi
             }
         }
     }
+    if (maximized && data.size >= 2) {
+        ChartFullscreen(data, soll, from, now, stringResource(R.string.chart_title, device.name, stringResource(range.label))) { maximized = false }
+    }
 }
 
-@StringRes
-private fun axisLabel(r: Range, i: Int): Int = when (r) {
-    Range.H1 -> if (i == 0) R.string.axis_60_min else R.string.axis_30_min
-    Range.H24 -> if (i == 0) R.string.axis_24_h else R.string.axis_12_h
-    Range.D7 -> if (i == 0) R.string.axis_7_days else R.string.axis_3_5_days
+/**
+ * Diagramm im Vollbild, hoch oder quer, je nachdem wie das Handy gehalten wird.
+ * Zwei Finger zoomen die Zeit, ein Finger verschiebt, Doppeltippen oder «Alles zeigen» setzt zurück.
+ */
+@Composable
+private fun ChartFullscreen(data: List<Measurement>, soll: Double, from: Long, to: Long, title: String, onClose: () -> Unit) {
+    var winFrom by rememberSaveable { mutableLongStateOf(-1L) }
+    var winTo by rememberSaveable { mutableLongStateOf(-1L) }
+    // Neue Werte verschieben from/to: Ausschnitt im Zeitraum halten
+    val window = if (winFrom < 0) null else {
+        val span = winTo - winFrom
+        if (span >= to - from) null else winFrom.coerceIn(from, to - span).let { it to it + span }
+    }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxSize().background(C.Bg).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = body(14.sp, C.Text, FontWeight.Medium), modifier = Modifier.weight(1f))
+                if (window != null) {
+                    TextButton({ winFrom = -1L; winTo = -1L }) {
+                        Text(stringResource(R.string.chart_show_all), style = body(14.sp, C.Ok, FontWeight.SemiBold))
+                    }
+                }
+                Info(stringResource(R.string.chart_zoom_info))
+                IconButton(onClose) { Icon(Ic.Close, stringResource(R.string.cd_close), tint = C.Muted) }
+            }
+            TempChart(
+                data, soll, from, to, Modifier.weight(1f).fillMaxWidth(),
+                window = window,
+                onWindow = { w ->
+                    winFrom = w?.first ?: -1L
+                    winTo = w?.second ?: -1L
+                },
+            )
+            Legend(soll)
+        }
+    }
 }
 
 @Composable

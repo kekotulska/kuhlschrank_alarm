@@ -43,13 +43,6 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        // Neue Regel für Annotationen an Konstruktor-Parametern (KT-73255), vermeidet die Warnung
-        freeCompilerArgs.add("-Xannotation-default-target=param-property")
-    }
-}
-
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
