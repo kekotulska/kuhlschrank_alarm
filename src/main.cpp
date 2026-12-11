@@ -140,6 +140,7 @@ const unsigned long SD_INTERVALL = 30UL * 1000;   // alle 30 s eine Zeile
 
 unsigned long letzterStatus = 0; //Debugging: Status alle 60 Sekunden ausgeben
 const unsigned long STATUS_INTERVALL = 60UL * 1000;   // alle 60 s
+bool aussenEcht = false;    // nur true, wenn der DHT20 WIRKLICH liefert
 // ===========================================================================
 // Hilfsfunktionen
 // ===========================================================================
@@ -671,20 +672,26 @@ void messen() {
     Serial.println(">>> DHT20 erkannt - echte Aussen-Werte!");
     gemeldet = true;
   }
+  if (!dht20Ok) {
+    aussenEcht = false;      // NEU: Sensor antwortet nicht -> Demo uebernimmt
+  }
   if (dht20Ok) {
     float t20 = dht20.getTemperature();
     if (t20 > -50 && t20 < 80) {
       aussen = t20;
       hatAussen = true;
+      aussenEcht = true;    // NEU: wirklich gemessen!
+    } else {
+      aussenEcht = false;   // NEU: Muellwert -> nicht echt
     }
   }
 
-  // Demo fuer "Aussen", solange kein echter DHT20-Wert kommt
-  if (SIMULATION && !hatAussen) {
+  // Demo fuer "Aussen", solange KEINE echten Daten kommen   (GEAENDERT: !aussenEcht statt !hatAussen)
+  if (SIMULATION && !aussenEcht) {
     aussen = 21.5 + (random(-3, 4) / 10.0);
   }
 
-  // --- INNEN: DS18B20 (wasserdicht, OneWire an Pin D0) - ab Freitag ---
+  // --- INNEN: DS18B20 (wasserdicht, OneWire an Pin D0) ---
   if (dsDa) {
     sensoren.requestTemperatures();
     float t = sensoren.getTempCByIndex(0);
