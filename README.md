@@ -122,7 +122,6 @@ Kotlin, Jetpack Compose, Eclipse Paho MQTT. Details im [README der App](Alarm_Ap
 
 > **Fotos folgen:** Aufbau mit Kühlbox (`docs/assets/foto_aufbau.jpg`), akenza-Dashboard (`docs/assets/akenza_dashboard.png`), Wecker auf dem Handy (`docs/assets/handy_alarm.jpg`).
 
-## 6 Reflexion
 
 ## 6 Reflexion
 
