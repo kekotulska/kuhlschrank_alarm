@@ -49,7 +49,8 @@ Lieferdienste, Caterer, Hofläden und kleine Restaurants müssen die Kühlkette 
    ```
 3. akenza speichert, zeigt und benachrichtigt. Die App abonniert dasselbe Topic.
 4. Ändert man den Grenzwert in der App, geht `{"grenzwert": 7.5}` über das Downlink-Topic zurück an den Wio.
-5. Ist eine SD-Karte eingelegt, schreibt der Wio zusätzlich alle 30 s eine Zeile in coolguard_log.csv (millis;temperatur;aussen;grenzwert) – unabhängig von WLAN und akenza, als lokaler Datenexport.
+5. 6. Ist der Alarm in der App aufgelöst, kann mit einem Tap direkt aus der App eine vorbereitete WhatsApp-Nachricht an einen Kontakt geschickt werden.
+6. Ist eine SD-Karte eingelegt, schreibt der Wio zusätzlich alle 30 s eine Zeile in coolguard_log.csv (millis;temperatur;aussen;grenzwert) – unabhängig von WLAN und akenza, als lokaler Datenexport.
 
 <p align="center">
   <img src="docs/assets/zustaende.svg" width="100%" alt="Vier Zustände bei Grenzwert 8.0 °C: OK, zu warm, Alarm nach 60 Sekunden, offline.">
