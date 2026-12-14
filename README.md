@@ -64,15 +64,15 @@ Lieferdienste, Caterer, Hofläden und kleine Restaurants müssen die Kühlkette 
 Arduino C++ mit PlatformIO. Vier Ansichten: Live, Verlauf, Grenzwert, Status.
 
 **Werkzeugkette und Setup:**
-- **Warum C++ statt MicroPython.** Das Wio Terminal unterstützt zwar MicroPython/CircuitPython, jedoch werden WLAN und Bluetooth (Realtek RTL8720DN) dort nicht unterstützt. Für WLAN + MQTT war Arduino C++ therefore die einzige Option.
+- **Warum C++ statt MicroPython.** Das Wio Terminal unterstützt zwar MicroPython/CircuitPython, jedoch werden WLAN und Bluetooth (Realtek RTL8720DN) dort nicht unterstützt. Für WLAN + MQTT war Arduino C++  die einzige Option.
 - **Entwicklungsumgebung.** VS Code mit der PlatformIO-IDE-Erweiterung. Das Projekt wird durch [`platformio.ini`](platformio.ini) im Repo-Root definiert: Board `seeed_wio_terminal`, Framework Arduino. Die Bibliotheken (rpcWiFi, PubSubClient, OneWire, DallasTemperature, DFRobot_DHT20, Seeed_FS, TFT_eSPI) stehen in `lib_deps` und werden beim ersten Build automatisch heruntergeladen – kein manuelles Installieren.
 - **Workflow: bauen → flashen → beobachten.** `pio run --target upload` kompiliert `src/main.cpp` inkl. `include/secrets.h` zu einer Firmware und flasht sie per USB auf das Board. `pio device monitor` zeigt die seriellen Ausgaben (115200 Baud) live an.
 - **Zugangsdaten getrennt.** WLAN und Akenza stehen in `include/secrets.h`, nicht im Code. Diese Datei ist bewusst **nicht im Repo** (.gitignore) und muss pro Person mit eigenen Werten angelegt werden. Da die Zugangsdaten beim Kompilieren in die Firmware eingebrannt werden, gilt: jede Änderung erfordert einen neuen Upload. Das Board liest keine Dateien – es führt nur die zuletzt geflashte Firmware aus.
-- **Aufgaben im Team.** Elena: MQTT-Verbindung, Wio-Bildschirm. Jan: App, Dashboard. Karolina: Sensorablese (DHT20, DS18B20), SD-Speicherung, Grenzwert-Downlink, Status-Debug. Integrationstest und Präsentation: alle.
+- **Aufgaben im Team.** Elena: MQTT-Verbindung, Wio-Bildschirm. Jan: App, Dashboard. Karolina: Sensorablese (DHT20, DS18B20), SD-Speicherung, Debug-Status. Alle zusammen: Download link, Readme, Integrationstest und Präsentation.
 
 **Funktionen:**
 - **Zwei Sensoren, automatisch erkannt.** `messen()` liest den DS18B20 (innen, OneWire an Pin D0) und den DHT20 (aussen, I²C an BCM2/BCM3 = linker Grove-Port). Beim Start prüft `setup()`, welche Sensoren angeschlossen sind; fehlende Sensoren fallen automatisch auf Demo-Werte zurück – das Gerät läuft nie wegen eines fehlenden Fühlers nicht.
-- **Bekannte Einschränkung (DHT20 / I²C).** Steckt der DHT20 bereits beim Einschalten, kann er den I²C-Bus blockieren (SDA hängt fest). Abhilfe: Sensor nach dem Start kurz ab- und wieder anstecken; danach misst er stabil. Der Innensensor (OneWire) ist davon nicht betroffen.
+- **Bekannte Einschränkung (DHT20 / I²C).** Steckt der DHT20 bereits beim Einschalten, kann er den I²C-Bus blockieren (SDA hängt fest). Abhilfe: Sensor nach dem Start kurz ab- und wieder anstecken; danach misst er stabil. Der Innensensor (OneWire) ist davon nicht betroffen. 
 - **Alarm mit Verzögerung.** `alarmLogik()` startet einen Zähler, sobald es zu warm ist, und löst erst nach `ALARM_NACH_MS` (30 s) aus. Kurzes Türöffnen gibt keinen Fehlalarm.
 - **Sofort senden bei Zustandswechsel.** Alarm, Entwarnung und neuer Grenzwert setzen `letzteSendung = 0`, `senden()` schickt dann ohne Wartezeit.
 - **Bidirektionales MQTT.** Uplink an `/up/...` (Messwerte alle 10 s als JSON), Downlink-Abo auf `/down/...`: ändert man den Grenzwert in der App, übernimmt der Wio ihn (Callback `mqttNachricht()`) und bestätigt mit einer sofortigen Nachricht zurück.
@@ -124,30 +124,42 @@ Kotlin, Jetpack Compose, Eclipse Paho MQTT. Details im [README der App](Alarm_Ap
 
 ## 6 Reflexion
 
-**Funktioniert hat**
-- Messen, Anzeigen und Senden auf dem Wio allein. Der Pico W aus der ersten Skizze fiel weg, ein Gerät weniger.
-- akenza statt Node-RED: Broker, Verlauf und E-Mail/SMS ohne eigenen Server.
-- Die App liest am Broker mit und sendet den Grenzwert zurück (getestet 03.12.2026 mit MQTT Studio).
-- Der Simulationsmodus: Wir konnten Logik und Bildschirm testen, bevor der Fühler da war.
+## 6 Reflexion
 
-**Nicht oder nur teilweise**
-- WLAN auf dem Wio in Python (CircuitPython) hätte eine neue Funk-Firmware gebraucht. Wir blieben bei Arduino C++.
-- Dass ein zweiter Client bei akenza mitlesen darf, ist nicht offiziell dokumentiert.
-- Android schränkt Hintergrund-Apps stark ein (Doze, «Bitte nicht stören» ab Android 15). Die App muss Ausnahmen anfragen.
-- Grenzwert per Downlink und SD-Backup liegen erst im Branch [`test/wio-downlink-sd`](https://github.com/kekotulska/kuhlschrank_alarm/tree/test/wio-downlink-sd).
+### Was funktioniert hat
 
-**Gelernt**
-- Ein Alarm braucht Zeit und Hysterese, sonst nervt er und wird ignoriert.
-- Erst simulieren, dann aufbauen.
-- KI ist extrem gut im Android-Apps bauen. Mit der nötigen Software, Android Studio (die Leider extrem viel Speicherplatz benötigt) ist es sehr einfach ein App zu Programmieren und zu Installieren. 
-- Ein gemeinsamer Stil für alle Geräte macht den Zustand überall gleich lesbar. Es ist sinvoll zuerst das Desing zu machen, denn so kann man auch gleich die Funktionen definieren und einpflegen.
+- **Ein Gerät statt zwei.** Messen, Anzeigen und Senden laufen allein auf dem Wio Terminal – der Pico W aus der ersten Skizze fiel weg. Weniger Hardware, weniger Kabel, weniger Fehlerquellen.
+- **akenza statt Node-RED.** Der Dienst liefert Broker, Verlauf und E-Mail/SMS-Benachrichtigung ohne eigenen Server. Wir mussten keine Infrastruktur betreiben, sondern nur Topics konfigurieren.
+- **Bidirektionale Verbindung.** Die App liest die Messwerte am Broker mit und sendet den Grenzwert per Downlink zurück an den Wio, der ihn übernimmt und bestätigt. Nachweislich getestet am 03.12.2026 mit MQTT Studio.
+- **Simulationsmodus.** Weil Taste A/B die Temperatur künstlich verändert, liessen sich Alarmlogik und Bildschirm bereits testen, bevor der erste Fühler eintraf. Erst simulieren, dann aufbauen – das hat uns mehrfach Zeit gespart.
+- **Automatische Sensor-Erkennung.** Beide Sensoren (DS18B20 innen, DHT20 aussen) werden beim Start erkannt. Fehlt einer, springt der Demo-Wert ein und das Gerät läuft trotzdem weiter – das war für den gemeinsamen Testtag sehr praktisch.
+- **SD-Logging.** Die Karte wird erkannt, auch wenn sie erst nach dem Start eingesteckt wird; alle 30 s entsteht eine Zeile in `coolguard_log.csv`, die sich direkt in Excel oder R auswerten lässt. Die Daten liegen damit auch bei WLAN-Ausfall lokal vor.
+- **Teamorganisation.** Die Aufgabenteilung (Firmware/Bildschirm, App, Sensorik/SD/Downlink, Doku) hat funktioniert, und wir waren zeitlich gut unterwegs – keine Aufgabe lag lange brach.
+
+### Was nicht oder nur teilweise funktioniert hat
+
+- **Kein WLAN in Python.** Auf dem Wio Terminal wären für CircuitPython neue Funk-Firmware und Umgehung von Einschränkungen nötig gewesen. Wir sind deshalb bei Arduino C++ geblieben – die richtige Entscheidung, aber eine Beschränkung des ursprünglichen Plans.
+- **Aussensensor nur teilweise stabil.** Der DHT20 blockiert beim Einschalten gelegentlich den I²C-Bus; nach einmaligem Ab- und Wiedereinstecken misst er dauerhaft zuverlässig (Details siehe Umsetzung, bekannte Einschränkung). Der Statusbericht auf dem seriellen Monitor zeigt jederzeit ehrlich, ob echt gemessen oder simuliert wird.
+- **Undokumentiertes Verhalten bei akenza.** Dass ein zweiter Client am selben Gerät mitlesen darf, ist nicht offiziell dokumentiert. Es funktioniert, aber wir verlassen uns auf ein nicht zugesichertes Feature.
+- **Android-Einschränkungen.** Hintergrund-Apps werden stark gedrosselt (Doze, «Bitte nicht stören» ab Android 15). Die App muss vom Benutzer aktiv Ausnahmen anfragen lassen – ein Restrisiko, das wir nicht selbst beheben können.
+
+### Was wir gelernt haben
+
+- **Alarme brauchen Auslöse-Verzögerung und Hysterese.** Ohne die 30-Sekunden-Wartezeit würde jedes kurze Türöffnen einen Alarm auslösen; ohne den 0.5 °C-Entwarnungspuffer würde der Alarm am Grenzwert ständig an- und ausgehen. Ein Alarm, der oft ohne echten Grund kommt, wird von Menschen irgendwann ignoriert – genau das darf bei einem Kühlschrank-Alarm nicht passieren.
+- **Simulation und Debug-Ausgaben sind die halbe Miete.** Der Simulationsmodus und die regelmässigen Statusmeldungen auf dem seriellen Monitor haben uns mehrmals erlaubt, problematische Stellen gezielt zu finden und zu reparieren, statt zu raten.
+- **KI-Assistenten beschleunigen stark.** Mit Lumo und Claude liess sich das komplexe Projekt relativ schnell aufbauen – vom PlatformIO-Setup über die Sensoranbindung bis zur Android-App. Android Studio als nötige Software braucht allerdings sehr viel Speicherplatz.
+- **C++ ist näher an Python als gedacht.** Viele Konzepte – Funktionen, Bedingungen, die Timer-Logik mit `millis()` – übertragen sich direkt. Die Arduino-Welt ist damit ein guter Einstieg in eine breit angewendete Sprache.
+- **PlatformIO als universelles Werkzeug.** Ein Werkzeug für viele Boards (Wio, Pico, ESP32 und weitere): Die Projektdefinition liegt in einer `platformio.ini`, Bibliotheken laden automatisch. Was wir hier gelernt haben, tragen wir zum nächsten Board mit.
+- **Das Schema eines IoT-Projekts.** Sensor → Gerät → Broker → App mit Downlink zurück: Wenn man dieses Schema einmal verstanden und dokumentiert hat, lässt sich jedes ähnliche Projekt schnell einordnen.
+- **Das Wio Terminal als Paket.** Ein kleines Gerät mit Mikrocontroller, WLAN, Bluetooth, Bildschirm, Buzzer und SD-Slot – gut nutzbar, sobald die Werkzeugkette (PlatformIO, Build, Upload, Monitor) einmal steht.
+- **Erst das Design, dann die Funktionen.** Ein gemeinsamer Stil für alle Geräte macht den Zustand überall gleich lesbar. Besser noch: Wer zuerst das Design macht, kann die Funktionen gleich mit definieren und einpflegen – das Design zwingt einen, das Produkt zu Ende zu denken.
 
 ---
 
 <details>
 <summary><b>Anhang</b> · Loslegen, Bedienung, Repo</summary>
 
-**Wio:** PlatformIO-Projekt, `code/platform.io code` → `platformio.ini`, `code/main code` → `src/main.cpp`, Zugangsdaten in `include/secrets.h`. Hochladen, Monitor 115200 Baud.
+**Wio:** PlatformIO-Projekt starten → `platformio.ini`, Wio programmieren → `src/main.cpp`, Zugangsdaten in `include/secrets.h`. Hochladen, Monitor 115200 Baud.
 **App:** Ordner `Alarm_App_Android` in Android Studio öffnen, Run.
 
 | Eingabe am Wio | Wirkung |
@@ -158,7 +170,7 @@ Kotlin, Jetpack Compose, Eclipse Paho MQTT. Details im [README der App](Alarm_Ap
 | Taste A / B | Temperatur ± 1 °C (nur Simulation) |
 
 ```
-code/                Wio-Firmware, WLAN- und Fühlertests
+src/                Wio-Firmware, WLAN- und Fühlertests
 Alarm_App_Android/   Android-App
 docs/                Grafiken und Skript dazu
 ABGABE/              Projektdokumentation
