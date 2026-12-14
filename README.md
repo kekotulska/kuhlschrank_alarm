@@ -42,13 +42,14 @@ Lieferdienste, Caterer, Hofläden und kleine Restaurants müssen die Kühlkette 
 </p>
 <p align="center"><sub><b>Abb. 1</b> · Datenfluss. Blau: Messwerte. Gelb gestrichelt: Grenzwert zurück an den Wio.</sub></p>
 
-1. Der Wio liest alle **2 s** den DS18B20.
+1. Der Wio liest alle **2 s** zwei Sensoren: den **DS18B20** (innen, OneWire an Pin D0) und den **DHT20** (aussen, I²C an BCM2/BCM3). Fehlt ein Sensor, fällt sein Wert automatisch auf den Demo-Modus zurück – das Gerät läuft immer.
 2. Alle **10 s** (bei Alarm sofort) publiziert er auf das Uplink-Topic von akenza:
    ```json
    { "temperatur": 4.2, "aussen": 21.5, "grenzwert": 8.0, "zuWarm": false, "alarm": false }
    ```
 3. akenza speichert, zeigt und benachrichtigt. Die App abonniert dasselbe Topic.
 4. Ändert man den Grenzwert in der App, geht `{"grenzwert": 7.5}` über das Downlink-Topic zurück an den Wio.
+5. Ist eine SD-Karte eingelegt, schreibt der Wio zusätzlich alle 30 s eine Zeile in coolguard_log.csv (millis;temperatur;aussen;grenzwert) – unabhängig von WLAN und akenza, als lokaler Datenexport.
 
 <p align="center">
   <img src="docs/assets/zustaende.svg" width="100%" alt="Vier Zustände bei Grenzwert 8.0 °C: OK, zu warm, Alarm nach 60 Sekunden, offline.">
