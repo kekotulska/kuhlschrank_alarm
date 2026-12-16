@@ -37,10 +37,7 @@ Lieferdienste, Caterer, Hofläden und kleine Restaurants müssen die Kühlkette 
 
 ## 3 Funktionsschema
 
-<p align="center">
-  <img src="docs/assets/system.svg" width="100%" alt="Funktionsschema: DS18B20 → Wio Terminal → akenza → Browser und Android-App. Der Grenzwert fliesst von der App über akenza zurück an den Wio.">
-</p>
-<p align="center"><sub><b>Abb. 1</b> · Datenfluss. Blau: Messwerte. Gelb gestrichelt: Grenzwert zurück an den Wio.</sub></p>
+![Datenfluss von CoolGuard](docs/assets/coolguard_datenfluss.png)
 
 1. Der Wio liest alle **2 s** zwei Sensoren: den **DS18B20** (innen, OneWire an Pin D0) und den **DHT20** (aussen, I²C an BCM2/BCM3). Fehlt ein Sensor, fällt sein Wert automatisch auf den Demo-Modus zurück – das Gerät läuft immer.
 2. Alle **10 s** (bei Alarm sofort) publiziert er auf das Uplink-Topic von akenza:
